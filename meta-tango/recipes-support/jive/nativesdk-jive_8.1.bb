@@ -9,6 +9,10 @@ SRC_URI = " \
 "
 SRC_URI[sha256sum] = "4678b5894063ad692dc1ca29448b015d8447909e9c7bba7a2f3786d3ddf826a8"
 
+# Maven Central layout: the version is in the directory name, so match the jar
+# inside each version directory to find the latest release
+UPSTREAM_CHECK_REGEX = "Jive-(?P<pver>\d+(\.\d+)*)-jar-with-dependencies\.jar"
+
 S = "${UNPACKDIR}"
 
 FILES:${PN} = "${SDKPATHNATIVE}"

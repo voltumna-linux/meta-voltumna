@@ -9,6 +9,11 @@ SRC_URI = " \
 "
 SRC_URI[sha256sum] = "ad519a2dd729489a7098a1798979791092c27f13d0d48e67635514162b51e9c9"
 
+# Maven Central layout: the version is in the directory name, so match the jar
+# inside each version directory to find the latest release
+UPSTREAM_CHECK_REGEX = "Pogo-(?P<pver>\d+(\.\d+)*)\.jar"
+RECIPE_NO_UPDATE_REASON = "Older Pogo release kept for compatibility; see nativesdk-pogo_9.10.6"
+
 S = "${UNPACKDIR}"
 
 FILES:${PN} = "${SDKPATHNATIVE}"

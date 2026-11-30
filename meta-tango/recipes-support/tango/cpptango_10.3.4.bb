@@ -15,6 +15,9 @@ SRC_URI = " \
 	gitsm://gitlab.com/tango-controls/cppTango.git;protocol=https;nobranch=1 \
 	"
 
+# Ignore -dev/-rc tags (e.g. 11.0.0-dev, 10.3.0-rc3) when looking for the latest release
+UPSTREAM_CHECK_GITTAGREGEX = "^(?P<pver>\d+(\.\d+)*)$"
+
 PACKAGECONFIG ?= ""
 PACKAGECONFIG[telemetry] = "-DTANGO_USE_TELEMETRY=ON,-DTANGO_USE_TELEMETRY=OFF,opentelemetry-cpp"
 

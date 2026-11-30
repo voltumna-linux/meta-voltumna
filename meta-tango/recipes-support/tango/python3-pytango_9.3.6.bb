@@ -12,6 +12,8 @@ SRC_URI = " \
     file://force-boost_library_name.patch \
     "
 
+RECIPE_NO_UPDATE_REASON = "Legacy 9.x series kept for older Tango systems; current series is 10.x (python3-pytango_10.3.2)"
+
 DEPENDS += "\
     boost \
     cpptango \
