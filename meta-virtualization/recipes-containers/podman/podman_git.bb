@@ -27,6 +27,8 @@ SRC_URI = " \
     file://CVE-2026-55686-dependent.patch;patchdir=src/import \
     file://CVE-2026-55686.patch;patchdir=src/import \
     file://CVE-2026-57231.patch;patchdir=src/import \
+    file://CVE-2026-94603-01.patch;patchdir=src/import \
+    file://CVE-2026-94603-02.patch;patchdir=src/import \
 "
 
 LICENSE = "Apache-2.0"
