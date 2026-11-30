@@ -13,6 +13,10 @@ SRC_URI = "\
 	file://starter.service \
 	"
 
+# Tags look like "Starter-9.1" or "Starter-Release-6.12"; skip backport tags (Starter-7.9-bp1)
+UPSTREAM_CHECK_GITTAGREGEX = "^Starter-(Release-)?(?P<pver>\d+(\.\d+)*)$"
+RECIPE_NO_UPDATE_REASON = "Older Starter release kept for compatibility; see starter_9.1"
+
 FILES:${PN} += "${bindir}"
 
 SYSTEMD_SERVICE:${PN} = "starter.service"

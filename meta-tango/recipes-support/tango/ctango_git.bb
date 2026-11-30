@@ -11,6 +11,9 @@ SRC_URI = "git://gitlab.com/tango-controls/C_Binding.git;protocol=https;branch=m
 	file://ctango_Makefile.patch \
 	"
 
+# Upstream tags (Release_X_Y_Z) carry no usable version: report new commits on master
+UPSTREAM_CHECK_COMMITS = "1"
+
 S = "${WORKDIR}/git"
 
 do_compile() {
