@@ -11,6 +11,11 @@ SRC_URI:append = "\
     file://0002-python-shebang.patch \
 "
 
+# downloads.sourceforge.net has no scrapeable directory listing: look for the
+# tarball names on the project's file page instead
+UPSTREAM_CHECK_URI = "https://sourceforge.net/projects/omniorb/files/omniORB/"
+UPSTREAM_CHECK_REGEX = "omniORB-(?P<pver>\d+\.\d+(\.\d+)*)\.tar\.bz2"
+
 S = "${UNPACKDIR}/omniORB-${PV}"
 
 EXTRA_OECONF += "--disable-longdouble --with-openssl"

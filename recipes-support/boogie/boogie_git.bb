@@ -8,6 +8,9 @@ inherit python_setuptools_build_meta
 SRCREV = "a1abf238f01404fba624004bbbad708fc8940bda"
 SRC_URI = "git://gitlab.com/nurbldoff/boogie.git;protocol=https;branch=main"
 
+# Upstream publishes no version tags: report when new commits land on main
+UPSTREAM_CHECK_COMMITS = "1"
+
 DEPENDS += "python3-setuptools-scm-native"
 
 RDEPENDS:${PN} += "\

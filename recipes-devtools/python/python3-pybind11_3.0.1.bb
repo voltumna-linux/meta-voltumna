@@ -12,6 +12,9 @@ SRC_URI = "\
     git://github.com/pybind/pybind11.git;branch=stable;protocol=https \
 "
 
+# Tags look like "v3.0.1"; skip release candidates (e.g. v3.0.0rc1)
+UPSTREAM_CHECK_GITTAGREGEX = "^v(?P<pver>\d+\.\d+(\.\d+)*)$"
+
 
 inherit cmake python_setuptools_build_meta
 
