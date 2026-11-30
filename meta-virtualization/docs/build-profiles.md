@@ -21,7 +21,8 @@ meta-virt-host.conf              <- base (always required first)
   xen-host.conf                  <- Xen support (composable)
   kvm-host.conf                  <- KVM/libvirt support (composable)
 meta-virt-dev.conf               <- QEMU dev settings (opt-in)
-container-registry.conf          <- registry config (opt-in)
+container-registry.conf          <- insecure registry config (opt-in)
+container-registry-secure.conf   <- TLS registry config (opt-in, instead of the above)
 
 Distro configs:
   vruntime.conf                  <- minimal VM rootfs (BBMASK, busybox init)
@@ -53,7 +54,7 @@ require conf/distro/include/xen-host.conf
 # Optional: QEMU development settings
 require conf/distro/include/meta-virt-dev.conf
 
-# Optional: Container registry
+# Optional: Container registry (or container-registry-secure.conf for TLS)
 require conf/distro/include/container-registry.conf
 
 MACHINE = "qemux86-64"
@@ -191,12 +192,28 @@ localhost:5000 with namespace "yocto".
 - `CONTAINER_REGISTRY_INSECURE ?= "1"`
 - `IMAGE_FEATURES:append = " container-registry"`
 
-**For secure (TLS) registries,** override after the require:
+For a secure (TLS) registry, use `container-registry-secure.conf` instead.
+Don't include both.
+
+### container-registry-secure.conf
+
+Local development container registry with TLS. Defaults to HTTPS at
+localhost:5000 with namespace "yocto". The CA and server certificate are
+generated during the build, and the CA is installed into the target
+rootfs.
+
+**Sets:**
+- `CONTAINER_REGISTRY_URL ?= "localhost:5000"`
+- `CONTAINER_REGISTRY_NAMESPACE ?= "yocto"`
+- `CONTAINER_REGISTRY_SECURE ?= "1"`
+- `IMAGE_FEATURES:append = " container-registry"`
+
+Override after the require, for example:
 
 ```bash
-require conf/distro/include/container-registry.conf
+require conf/distro/include/container-registry-secure.conf
 CONTAINER_REGISTRY_URL = "registry.example.com:5000"
-CONTAINER_REGISTRY_SECURE = "1"
+CONTAINER_REGISTRY_AUTH = "1"
 CONTAINER_REGISTRY_USERNAME = "myuser"
 ```
 
