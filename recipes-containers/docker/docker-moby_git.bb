@@ -53,7 +53,6 @@ SRC_URI = "\
 	file://docker.init \
         file://0001-cli-use-external-GO111MODULE-and-cross-compiler.patch \
         file://0001-dynbinary-use-go-cross-compiler.patch;patchdir=src/import \
-        file://0001-check-config-make-CONFIG_MEMCG_SWAP-conditional.patch;patchdir=src/import \
         file://CVE-2026-41568.patch;patchdir=src/import \
         file://CVE-2026-42306_p1.patch;patchdir=src/import \
         file://CVE-2026-42306_p2.patch;patchdir=src/import \
@@ -64,6 +63,10 @@ SRC_URI = "\
         file://CVE-2026-92542-dependent.patch;patchdir=src/import \
         file://CVE-2026-92542_p1.patch;patchdir=src/import \
         file://CVE-2026-92542_p2.patch;patchdir=src/import \
+        file://CVE-2026-17106_p1.patch;patchdir=src/import \
+        file://CVE-2026-17106_p2.patch;patchdir=src/import \
+        file://CVE-2026-115538.patch;patchdir=src/import \
+        file://CVE-2026-115539.patch;patchdir=src/import \
 	"
 
 DOCKER_COMMIT = "${SRCREV_moby}"

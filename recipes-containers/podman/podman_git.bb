@@ -21,6 +21,8 @@ SRC_URI = " \
     git://github.com/containers/podman.git;branch=v5.8;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
     ${@bb.utils.contains('PACKAGECONFIG', 'rootless', 'file://50-podman-rootless.conf', '', d)} \
     file://CVE-2026-57231.patch;patchdir=src/import \
+    file://CVE-2026-94603-01.patch;patchdir=src/import \
+    file://CVE-2026-94603-02.patch;patchdir=src/import \
 "
 
 LICENSE = "Apache-2.0"
