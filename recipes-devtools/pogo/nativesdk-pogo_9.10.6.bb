@@ -9,6 +9,10 @@ SRC_URI = " \
 "
 SRC_URI[sha256sum] = "d9bbe5f7cfcf15b42ba0be5c9ae046da99db1362f0fbd3fd9d9f8f4906c29592"
 
+# Maven Central layout: the version is in the directory name, so match the jar
+# inside each version directory to find the latest release
+UPSTREAM_CHECK_REGEX = "Pogo-(?P<pver>\d+(\.\d+)*)\.jar"
+
 S = "${UNPACKDIR}"
 
 FILES:${PN} = "${SDKPATHNATIVE}"

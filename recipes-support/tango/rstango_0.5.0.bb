@@ -8,6 +8,9 @@ inherit rust cargo cargo-update-recipe-crates pkgconfig
 SRC_URI = "git://gitlab.com/theorozier/rstango.git;protocol=https;branch=main"
 SRCREV = "8ea22253680205a460618615b561da73cd6adcba"
 
+# Upstream tags mix several packages (v*, tgtop-*, omniorb-*): report new commits on main
+UPSTREAM_CHECK_COMMITS = "1"
+
 require ${BPN}-crates.inc
 
 # zeromq-src's build script (cc-rs) compiles the vendored libzmq C++ sources from

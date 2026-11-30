@@ -16,6 +16,8 @@ SRCREV = "886ffae73a39e6987514ddcaf378a1e074a1ddda"
 SRC_URI = "\
 	gitsm://gitlab.com/tango-controls/pytango.git;protocol=https;branch=stable \
 	"
+# Ignore -rc tags (e.g. v10.3.2rc2) when looking for the latest release
+UPSTREAM_CHECK_GITTAGREGEX = "^v(?P<pver>\d+(\.\d+)*)$"
 INSANE_SKIP:${PN} += "buildpaths already-stripped"
 
 FILES:${PN} += " ${PYTHON_SITEPACKAGES_DIR}"

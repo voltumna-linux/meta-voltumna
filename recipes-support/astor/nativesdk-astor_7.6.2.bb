@@ -9,6 +9,10 @@ SRC_URI = " \
 "
 SRC_URI[sha256sum] = "7a4bda4f324e3df7752ae513a318129e219de629579333ab633a53e1a1c1dda0"
 
+# Maven Central layout: the version is in the directory name, so match the jar
+# inside each version directory to find the latest release
+UPSTREAM_CHECK_REGEX = "Astor-(?P<pver>\d+(\.\d+)*)-jar-with-dependencies\.jar"
+
 S = "${UNPACKDIR}"
 
 FILES:${PN} += "${SDKPATHNATIVE}"
