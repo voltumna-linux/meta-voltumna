@@ -18,10 +18,13 @@ meta-virt-host.conf              <- base (always required first)
   container-host-k3s.conf
   container-host-k3s-node.conf
   container-host-incus.conf
+  container-host-crun.conf
+  container-host-runc.conf
   xen-host.conf                  <- Xen support (composable)
   kvm-host.conf                  <- KVM/libvirt support (composable)
 meta-virt-dev.conf               <- QEMU dev settings (opt-in)
-container-registry.conf          <- registry config (opt-in)
+container-registry.conf          <- insecure registry config (opt-in)
+container-registry-secure.conf   <- TLS registry config (opt-in, instead of the above)
 
 Distro configs:
   vruntime.conf                  <- minimal VM rootfs (BBMASK, busybox init)
@@ -53,7 +56,7 @@ require conf/distro/include/xen-host.conf
 # Optional: QEMU development settings
 require conf/distro/include/meta-virt-dev.conf
 
-# Optional: Container registry
+# Optional: Container registry (or container-registry-secure.conf for TLS)
 require conf/distro/include/container-registry.conf
 
 MACHINE = "qemux86-64"
@@ -76,6 +79,8 @@ BUILD_PROFILE ?= "podman"       # Podman + crun + netavark
 BUILD_PROFILE ?= "containerd"   # Containerd + crun + CNI
 BUILD_PROFILE ?= "k3s"          # K3s server + embedded containerd + CNI
 BUILD_PROFILE ?= "k3s-node"     # K3s agent node
+BUILD_PROFILE ?= "crun"         # crun only, for OCI runtime bundles
+BUILD_PROFILE ?= "runc"         # runc only, for OCI runtime bundles
 ```
 
 Or override from the command line:
@@ -150,6 +155,18 @@ K3s agent (worker node). Joins an existing k3s server cluster.
 
 **Results in:** k3s-agent, embedded containerd, CNI plugins.
 
+### container-host-crun.conf and container-host-runc.conf
+
+An OCI runtime with no container engine, for OCI runtime bundles (see
+container-bundling.md).
+
+**Sets:**
+- `CONTAINER_PROFILE = "crun"` or `"runc"`
+
+**Results in:** crun or runc, and `BUNDLED_CONTAINERS` entries without a runtime
+use it. Container recipes build a runtime bundle as well as their image, and
+container-bundle packages have the runtime bundles. No container networking.
+
 ### xen-host.conf
 
 Xen hypervisor support. Composable with any container profile.
@@ -191,12 +208,28 @@ localhost:5000 with namespace "yocto".
 - `CONTAINER_REGISTRY_INSECURE ?= "1"`
 - `IMAGE_FEATURES:append = " container-registry"`
 
-**For secure (TLS) registries,** override after the require:
+For a secure (TLS) registry, use `container-registry-secure.conf` instead.
+Don't include both.
+
+### container-registry-secure.conf
+
+Local development container registry with TLS. Defaults to HTTPS at
+localhost:5000 with namespace "yocto". The CA and server certificate are
+generated during the build, and the CA is installed into the target
+rootfs.
+
+**Sets:**
+- `CONTAINER_REGISTRY_URL ?= "localhost:5000"`
+- `CONTAINER_REGISTRY_NAMESPACE ?= "yocto"`
+- `CONTAINER_REGISTRY_SECURE ?= "1"`
+- `IMAGE_FEATURES:append = " container-registry"`
+
+Override after the require, for example:
 
 ```bash
-require conf/distro/include/container-registry.conf
+require conf/distro/include/container-registry-secure.conf
 CONTAINER_REGISTRY_URL = "registry.example.com:5000"
-CONTAINER_REGISTRY_SECURE = "1"
+CONTAINER_REGISTRY_AUTH = "1"
 CONTAINER_REGISTRY_USERNAME = "myuser"
 ```
 

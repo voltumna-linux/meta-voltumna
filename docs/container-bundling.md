@@ -303,6 +303,94 @@ Disable caching with `OCI_LAYER_CACHE = "0"` if you:
 
 Use CMD for base images (flexible). Use ENTRYPOINT for wrapper tools.
 
+### OCI Runtime Bundle Output
+
+To deploy an OCI runtime bundle, add it to the output modes. It requires the
+umoci backend.
+
+    OCI_IMAGE_OUTPUT_MODE = "bundle"        # bundle only
+    OCI_IMAGE_OUTPUT_MODE = "image bundle"  # both, from one image
+
+With the `crun` or `runc` container profile, the default is `image bundle`.
+
+The image type then deploys `${IMAGE_BASENAME}-latest-oci-bundle.tar`, holding
+`config.json` and `rootfs/`. Without `image` in the list, there is no OCI image
+directory or image tarballs. The bundle is unpacked from the final image, so `process.args` is the entrypoint
+followed by the cmd. Device nodes do not survive in `rootfs/`, so anything beyond
+the runtime's default devices must be listed in `OCI_RUNTIME_DEVICES`.
+
+### OCI Runtime Bundle Configuration
+
+These set the OCI runtime spec configuration of a bundle, and don't affect the
+image output. `process.args`, `env`, `cwd` and `user` in `config.json` come from
+the `OCI_IMAGE_*` settings. The rest comes from these variables, and is what will
+run on the target rather than the configuration umoci generates for the build
+user. What a variable lists is exactly what is emitted, so normal bitbake syntax
+replaces (`=`) or adjusts (`+=`, `:remove`) a default, and an empty value means
+nothing at all. See `image-oci.bbclass` for the defaults.
+
+| Variable | Format |
+|----------|--------|
+| `OCI_RUNTIME_MOUNTS` | `destination:type:source[:option,option]` |
+| `OCI_RUNTIME_NAMESPACES` | `type` for a private one, `type=/path` to join one. Not listed means shared with the host |
+| `OCI_RUNTIME_UID_MAPPINGS`, `OCI_RUNTIME_GID_MAPPINGS` | `containerID:hostID:size`. Setting both gives a private `user` namespace, and the rootfs is owned by the mapped host ids |
+| `OCI_RUNTIME_CAPABILITIES` | Default for each set below |
+| `OCI_RUNTIME_CAPABILITIES_BOUNDING`, `_EFFECTIVE`, `_INHERITABLE`, `_PERMITTED`, `_AMBIENT` | Capability names |
+| `OCI_RUNTIME_DEVICES` | `path:type:major:minor[:mode[:uid:gid]]`, with an octal mode. Also allows access to the device |
+| `OCI_RUNTIME_RLIMITS` | `type:soft:hard` |
+| `OCI_RUNTIME_MASKED_PATHS`, `OCI_RUNTIME_READONLY_PATHS` | Paths |
+| `OCI_RUNTIME_HOSTNAME` | Only emitted with a private `uts` namespace |
+| `OCI_RUNTIME_NO_NEW_PRIVILEGES`, `OCI_RUNTIME_READONLY_ROOTFS`, `OCI_RUNTIME_TERMINAL` | `1` or `0` |
+
+For example, to trim the namespaces and add a read-only data mount:
+
+    OCI_IMAGE_OUTPUT_MODE = "bundle"
+    OCI_RUNTIME_NAMESPACES:remove = "network"
+    OCI_RUNTIME_MOUNTS += "/data:bind:@INSTANCE_DIR@/data:rbind,ro"
+    OCI_RUNTIME_CAPABILITIES = ""
+
+`+=` only adjusts a default in a recipe, after the class is inherited. In
+`local.conf` it runs before the class's `?=` and the default is lost, so use an
+override there:
+
+    OCI_RUNTIME_MOUNTS:append:pn-myapp = " /data:bind:/srv/data:rbind,ro"
+
+`@INSTANCE_DIR@` is passed through unchanged, for something on the target to
+fill in before the bundle runs.
+
+To run a bundle on the build host, in a QEMU guest of the target architecture,
+use `vrnc` (with `runc`) or `vcrn` (with `crun`) from the vcontainer SDK. They take
+the same commands and options as those runtimes, and the exit code is the
+container's:
+
+    vrnc run -b tmp/deploy/images/qemux86-64/myapp-latest-oci-bundle.tar myapp
+
+    vrnc run -d -b tmp/deploy/images/qemux86-64/myapp-latest-oci-bundle.tar myapp
+    vrnc list
+    vrnc vlogs myapp
+    vrnc exec myapp /bin/sh -c 'echo hello'
+    vrnc kill myapp KILL
+    vrnc delete myapp
+
+The bundle can be a directory, as with `runc`, but use the tar: it keeps file
+ownership, while everything in a directory is owned by root in the guest.
+
+They use the `vdkr` and `vpdmn` guests, and share those tools' state and memory
+resident daemon, but docker and podman take no part in the run. Containers live in
+the guest, which brings some differences from the real runtimes:
+
+- All but a foreground `run` need the daemon, so `--no-daemon` only allows that.
+- A foreground `run` shows its output when it exits, and the guest does nothing
+  else until then. Use `-d` for a long running container.
+- The output of a detached container goes to a file in the guest, which `vlogs`
+  shows. Commands that `runc` and `crun` don't have start with `v`: `vlogs` and
+  `vmemres`.
+- The exit code of `exec -t`, or of a bundle with `terminal` set, is not returned.
+- Options and commands that name files in the guest are refused: `--pid-file`,
+  `--console-socket`, `--pidfd-socket`, `--process`, `--resources`, `--log`, `spec`,
+  `checkpoint` and `restore`.
+- `events` needs `--stats`, since it would otherwise never end.
+
 ### Verifying Layer Count
 
     # Check layer count with skopeo
@@ -331,7 +419,8 @@ Set in local.conf or image recipe:
     name:runtime[:autostart][:external]
 
 - **name**: Container image recipe name or OCI directory name
-- **runtime**: `docker` or `podman`
+- **runtime**: `docker` or `podman` for an OCI image, `crun` or `runc` for a
+  runtime bundle
 - **autostart**: Optional - `autostart`, `always`, `unless-stopped`, `on-failure`
 - **external**: Optional - skip dependency generation for third-party blobs
 
@@ -346,6 +435,42 @@ Set in local.conf or image recipe:
 
     # Legacy format (still supported)
     BUNDLED_CONTAINERS = "container-base-latest-oci:docker"
+
+    # Runtime bundle, from a recipe with OCI_IMAGE_OUTPUT_MODE = "bundle"
+    BUNDLED_CONTAINERS = "myapp-container:crun:autostart"
+
+### Runtime Bundles
+
+`docker` and `podman` import an OCI image into their storage. `crun` and `runc`
+run a runtime bundle, so the tarball from a recipe with
+`OCI_IMAGE_OUTPUT_MODE = "bundle"` is extracted to
+`${OCI_BUNDLE_INSTALL_DIR}/<name>`, by default `/var/lib/oci-bundles/<name>`.
+With the `crun` or `runc` container profile, every container recipe builds a
+bundle, and the runtime is installed and is the default for entries without one:
+
+    require conf/distro/include/container-host-crun.conf
+    BUNDLED_CONTAINERS = "myapp-container:autostart"
+
+With another profile, install the runtime yourself:
+
+    IMAGE_INSTALL:append = " crun"
+    BUNDLED_CONTAINERS = "myapp-container:crun:autostart"
+
+Autostart generates `container-<name>.service`, which runs
+`crun run --bundle /var/lib/oci-bundles/<name> <name>`.
+The service has `Delegate=yes`, and the bundle's `config.json` gets a
+`cgroupsPath` below the service's cgroup, so the container's processes belong to
+the service and `journalctl -u container-<name>` shows its output. A bundle that
+sets its own `cgroupsPath` keeps it, with a warning.
+`CONTAINER_SERVICE_FILE` replaces it the same way as for `docker`.
+
+The service comes from the template `files/oci-bundle.service.in`, with
+`@CONTAINER_NAME@`, `@RUNTIME@`, `@RESTART_POLICY@` and `@BUNDLE_DIR@` filled in.
+To use your own, add `oci-bundle.service.in` to the image's `FILESPATH` with a
+bbappend, or set `OCI_BUNDLE_SERVICE_TEMPLATE` to its path.
+
+The runtimes that run bundles are listed in `OCI_BUNDLE_RUNTIMES`, by default
+`crun runc`.
 
 
 Using container-bundle.bbclass
@@ -372,6 +497,11 @@ To get the digest for a remote container, use skopeo:
 Install in your host image:
 
     IMAGE_INSTALL:append:pn-container-image-host = " my-bundle"
+
+With the `crun` or `runc` container profile, the package has the runtime bundle
+of each container recipe instead of its OCI image, and the bundles are installed
+and started as with `BUNDLED_CONTAINERS` (see Runtime Bundles). Remote containers
+are skipped with a warning, since no recipe builds a bundle for them.
 
 
 Acknowledging Third-Party Container Licenses
@@ -503,7 +633,7 @@ Use the `CONTAINER_SERVICE_FILE` varflag to specify custom service files:
 
     [Service]
     Type=simple
-    Restart=unless-stopped
+    Restart=always
     RestartSec=5s
     ExecStartPre=-/usr/bin/docker rm -f myapp
     ExecStart=/usr/bin/docker run --rm --name myapp \
@@ -530,7 +660,7 @@ Use the `CONTAINER_SERVICE_FILE` varflag to specify custom service files:
     Environment=POSTGRES_PASSWORD=secret
 
     [Service]
-    Restart=unless-stopped
+    Restart=always
     RestartSec=5s
 
     [Install]
