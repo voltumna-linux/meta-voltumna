@@ -10,7 +10,7 @@ SRC_URI = "gitsm://github.com/DMTF/spdm-emu;protocol=https;branch=main \
            file://0001-spdm_emu_mctp_kernel-provide-AF_MCTP-fallback-for-mu.patch \
            "
 
-SRCREV = "ea77f25410cc01098320c0b44b3e150192ec4d5e"
+SRCREV = "dd4b4343020312722f803006370ed4942485fe8e"
 UPSTREAM_CHECK_COMMITS = "1"
 inherit cmake pkgconfig systemd
 
