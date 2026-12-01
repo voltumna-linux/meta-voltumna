@@ -543,11 +543,6 @@ RDEPENDS:packagegroup-meta-oe-graphics = "\
     ttf-dejavu-sans-mono \
     ttf-dejavu-serif \
     ttf-dejavu-serif-condensed \
-    ttf-droid-sans \
-    ttf-droid-sans-fallback \
-    ttf-droid-sans-japanese \
-    ttf-droid-sans-mono \
-    ttf-droid-serif \
     ttf-gentium \
     ttf-hunky-sans \
     ttf-hunky-serif \
@@ -727,7 +722,6 @@ RDEPENDS:packagegroup-meta-oe-support = "\
     ${@bb.utils.contains("DISTRO_FEATURES", "polkit gobject-introspection-data", "colord", "", d)} \
     consolation \
     c-periphery \
-    ctapi-common \
     daemonize \
     daemontools \
     devmem2 \
