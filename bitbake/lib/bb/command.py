@@ -300,15 +300,6 @@ class CommandsSync:
         command.cooker.parseConfiguration()
     parseConfiguration.needconfig = False
 
-    def getLayerPriorities(self, command, params):
-        command.cooker.parseConfiguration()
-        ret = []
-        # regex objects cannot be marshalled by xmlrpc
-        for collection, pattern, regex, pri in command.cooker.bbfile_config_priorities:
-            ret.append((collection, pattern, regex.pattern, pri))
-        return ret
-    getLayerPriorities.readonly = True
-
     def revalidateCaches(self, command, params):
         """Called by UI clients when metadata may have changed"""
         command.cooker.revalidateCaches()
@@ -406,14 +397,6 @@ class CommandsSync:
         return command.cooker.recipecaches[mc].inherits
     getRecipeInherits.readonly = True
 
-    def getBbFilePriority(self, command, params):
-        try:
-            mc = params[0]
-        except IndexError:
-            mc = ''
-        return command.cooker.recipecaches[mc].bbfile_priority
-    getBbFilePriority.readonly = True
-
     def getDefaultPreference(self, command, params):
         try:
             mc = params[0]
@@ -437,15 +420,7 @@ class CommandsSync:
             mc = params[0]
         except IndexError:
             mc = ''
-
-        # Return list sorted by reverse priority order
-        import bb.cache
-        def sortkey(x):
-            vfn, _ = x
-            realfn, _, item_mc = bb.cache.virtualfn2realfn(vfn)
-            return -command.cooker.collections[item_mc].calc_bbfile_priority(realfn)[0], vfn
-
-        skipdict = OrderedDict(sorted(command.cooker.skiplist_by_mc[mc].items(), key=sortkey))
+        skipdict = OrderedDict(sorted(command.cooker.skiplist_by_mc[mc].items()))
         return list(skipdict.items())
     getSkippedRecipes.readonly = True
 
