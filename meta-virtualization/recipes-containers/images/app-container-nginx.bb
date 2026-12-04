@@ -65,4 +65,4 @@ OCI_IMAGE_ENTRYPOINT_ARGS = "-g 'daemon off; error_log stderr notice;'"
 OCI_IMAGE_PORTS = "80/tcp"
 OCI_IMAGE_TAG = "latest"
 
-SKIP_RECIPE[app-container-nginx] ?= "${@bb.utils.contains('BBFILE_COLLECTIONS', 'webserver', '', 'Depends on meta-webserver which is not included', d)}"
+SKIP_RECIPE[app-container-nginx] ?= "${@bb.utils.have_layer('meta-oe-webserver', d, '', 'Depends on meta-webserver which is not included')}"

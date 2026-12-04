@@ -36,7 +36,7 @@ RDEPENDS:${PN} += "\
     nagios-base \
 "
 
-SKIP_RECIPE[nagios-core] ?= "${@bb.utils.contains('BBFILE_COLLECTIONS', 'webserver', '', 'Depends on apache2 from meta-webserver which is not included', d)}"
+SKIP_RECIPE[nagios-core] ?= "${@bb.utils.have_layer('meta-oe-webserver', d, '', 'Depends on apache2 from meta-webserver which is not included')}"
 
 acpaths = "-I ${S}/autoconf-macros"
 EXTRA_AUTORECONF += "-I ${S}/m4 -I ${S}/autoconf-macros"
@@ -171,6 +171,6 @@ INITSCRIPT_PARAMS = "defaults"
 
 CVE_PRODUCT = "nagios_core"
 
-ALTERNATIVE_PRIORITY_${PN} = '20'
+ALTERNATIVE_PRIORITY:${PN} = '20'
 ALTERNATIVE:${PN} = "nagios"
 ALTERNATIVE_LINK_NAME[nagios] = "${localstatedir}/nagios"

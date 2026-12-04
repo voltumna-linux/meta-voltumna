@@ -24,7 +24,7 @@ S = "${UNPACKDIR}/${SRCNAME}-${PV}"
 
 inherit update-rc.d autotools-brokensep systemd dos2unix
 
-SKIP_RECIPE[nagios-nsca] ?= "${@bb.utils.contains('BBFILE_COLLECTIONS', 'webserver', '', 'Rdepends on nagios-base provided by nagios-core which depends on apache2 from meta-webserver which is not included', d)}"
+SKIP_RECIPE[nagios-nsca] ?= "${@bb.utils.have_layer('meta-oe-webserver', d, '', 'Rdepends on nagios-base provided by nagios-core which depends on apache2 from meta-webserver which is not included')}"
 
 DEPENDS = "libmcrypt"
 

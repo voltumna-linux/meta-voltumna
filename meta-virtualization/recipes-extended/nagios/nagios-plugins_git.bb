@@ -15,7 +15,7 @@ PV = "2.5+git"
 
 inherit autotools gettext pkgconfig autotools-brokensep
 
-SKIP_RECIPE[nagios-plugins] ?= "${@bb.utils.contains('BBFILE_COLLECTIONS', 'webserver', '', 'Depends on nagios-core which depends on apache2 from meta-webserver which is not included', d)}"
+SKIP_RECIPE[nagios-plugins] ?= "${@bb.utils.have_layer('meta-oe-webserver', d, '', 'Depends on nagios-core which depends on apache2 from meta-webserver which is not included')}"
 
 EXTRA_OECONF += "--with-sysroot=${STAGING_DIR_HOST} \
                  --with-nagios-user=${NAGIOS_USER} \

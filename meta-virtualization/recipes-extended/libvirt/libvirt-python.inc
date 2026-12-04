@@ -6,7 +6,7 @@ export BUILD_SYS
 export HOST_SYS
 
 RDEPENDS:${PN}-python += "python3"
-PACKAGECONFIG_${PN}-python[xen] = ",,,xen-python"
+PACKAGECONFIG:${PN}-python[xen] = ",,,xen-python"
 
 PACKAGES += "${PN}-python-staticdev ${PN}-python-dev ${PN}-python-dbg ${PN}-python"
 
