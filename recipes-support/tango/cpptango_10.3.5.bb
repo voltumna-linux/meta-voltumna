@@ -10,7 +10,7 @@ RDEPENDS:${PN} += "omniorb"
 
 DEFAULT_PREFERENCE = "-1"
 
-SRCREV = "511396b53a0c4538acef60596f887a876449f93f"
+SRCREV = "186f9639ae55ebdd6d8730465e8a9bfa58a23122"
 SRC_URI = " \
 	gitsm://gitlab.com/tango-controls/cppTango.git;protocol=https;nobranch=1 \
 	"
