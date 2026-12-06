@@ -17,18 +17,21 @@ inherit pgxs ptest
 
 PTEST_PGXS_CONF ?= ""
 PTEST_PGXS_CONF[doc] = "Extra postgresql.conf lines for the test server, separated by \\n."
+PTEST_PGXS_DIR ?= "."
+PTEST_PGXS_DIR[doc] = "Directory, relative to ${S}, whose Makefile lists the regression tests."
 
 do_install_ptest() {
 	cat > ${T}/ptest-pgxs.mk << 'EOF'
 ptest-pgxs-vars:
 	@echo "REGRESS=$(REGRESS)"
-	@echo "REGRESS_OPTS=$(REGRESS_OPTS)"
+	@echo "REGRESS_OPTS=$(EXTRA_REGRESS_OPTS) $(REGRESS_OPTS)"
 EOF
-	vars=$(oe_runmake -s -C ${B} -f Makefile -f ${T}/ptest-pgxs.mk ptest-pgxs-vars)
+	vars=$(oe_runmake -s -C ${B}/${PTEST_PGXS_DIR} -f Makefile -f ${T}/ptest-pgxs.mk ptest-pgxs-vars)
 	regress=$(echo "$vars" | sed -n 's/^REGRESS=//p')
 	conf=""
 	opts=""
 	inputdir=.
+	expecteddir=.
 	schedules=""
 	# REGRESS_OPTS is split on whitespace, so an option whose value
 	# contains spaces or quotes is not supported
@@ -37,6 +40,7 @@ EOF
 		--temp-config=*) conf=$(basename "${o#--temp-config=}") ;;
 		--temp-instance=*|--dbname=*) ;;
 		--inputdir=*) inputdir="${o#--inputdir=}"; opts="$opts $o" ;;
+		--expecteddir=*) expecteddir="${o#--expecteddir=}"; opts="$opts $o" ;;
 		--schedule=*)
 			schedules="$schedules ${o#--schedule=}"
 			opts="$opts --schedule=$(basename "${o#--schedule=}")"
@@ -47,17 +51,21 @@ EOF
 
 	install -d ${D}${PTEST_PATH}/tests/$inputdir
 	for d in sql expected input output data; do
-		if [ -d ${S}/$inputdir/$d ]; then
-			cp -r ${S}/$inputdir/$d ${D}${PTEST_PATH}/tests/$inputdir/
+		if [ -d ${S}/${PTEST_PGXS_DIR}/$inputdir/$d ]; then
+			cp -r ${S}/${PTEST_PGXS_DIR}/$inputdir/$d ${D}${PTEST_PATH}/tests/$inputdir/
 		fi
 	done
+	if [ "$expecteddir" != "$inputdir" ] && [ -d ${S}/${PTEST_PGXS_DIR}/$expecteddir/expected ]; then
+		install -d ${D}${PTEST_PATH}/tests/$expecteddir
+		cp -r ${S}/${PTEST_PGXS_DIR}/$expecteddir/expected ${D}${PTEST_PATH}/tests/$expecteddir/
+	fi
 	for s in $schedules; do
-		install -m 0644 ${S}/$s ${D}${PTEST_PATH}/tests/
+		install -m 0644 ${S}/${PTEST_PGXS_DIR}/$s ${D}${PTEST_PATH}/tests/
 	done
 
 	: > ${D}${PTEST_PATH}/tests/ptest.conf
-	if [ -n "$conf" ] && [ -f ${S}/$conf ]; then
-		cat ${S}/$conf >> ${D}${PTEST_PATH}/tests/ptest.conf
+	if [ -n "$conf" ] && [ -f ${S}/${PTEST_PGXS_DIR}/$conf ]; then
+		cat ${S}/${PTEST_PGXS_DIR}/$conf >> ${D}${PTEST_PATH}/tests/ptest.conf
 	fi
 	if [ -n "${PTEST_PGXS_CONF}" ]; then
 		printf '%b\n' "${PTEST_PGXS_CONF}" >> ${D}${PTEST_PATH}/tests/ptest.conf
@@ -83,7 +91,7 @@ chown -R postgres:postgres "$WORK"
 LOG="$WORK/pg_regress.log"
 { su postgres -c "cd $WORK && $PG_REGRESS \
       --temp-instance=$WORK/tmp_check --temp-config=$WORK/ptest.conf \
-      --bindir=$PGBIN --dbname=contrib_regression \
+      --bindir=$PGBIN --dbname=contrib_regression --encoding=UTF8 \
       $REGRESS_OPTS $REGRESS" 2>&1; echo $? > "$WORK/rc"; } |
     tee "$LOG" |
     sed -n -e 's/^ok [0-9]* *[-+] *\([^ ]*\).*/PASS: \1/p' \
