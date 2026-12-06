@@ -242,7 +242,6 @@ RDEPENDS:packagegroup-meta-oe-devtools = "\
     debootstrap \
     dmalloc \
     ${@bb.utils.contains("PACKAGE_CLASSES", "package_rpm", "dnf-plugin-tui", "", d)} \
-    doxygen \
     flatbuffers \
     ${@bb.utils.contains("DISTRO_FEATURES", "x11", "geany-plugins geany", "", d)} \
     giflib \
@@ -667,7 +666,6 @@ RDEPENDS:packagegroup-meta-oe-multimedia = "\
     live555-examples \
     live555-mediaserver \
     ${@bb.utils.contains("LICENSE_FLAGS_ACCEPTED", "commercial", "mpv", "", d)} \
-    ${@bb.utils.contains("DISTRO_FEATURES", "x11", "pavucontrol", "", d)} \
     sound-theme-freedesktop \
     v4l-utils \
     wavpack \
