@@ -463,6 +463,19 @@ def enrich_source_package(d, dl, fd, file_name, primary_purpose):
             )
 
 
+def set_package_identity(d, dl, fd):
+    """Set name, version and PURL of a download that names a package.
+
+    Fetchers of package registries (crate, gomod, npm) know which package
+    a URL downloads, see FetchMethod.package_identity() in bitbake.
+    """
+    identity = fd.method.package_identity(fd, d)
+    if identity:
+        dl.name = identity.name
+        dl.software_packageVersion = identity.version
+        dl.software_packageUrl = identity.purl
+
+
 def add_download_files(d, objset):
     inputs = set()
     release_date = get_release_date(d)
@@ -528,6 +541,7 @@ def add_download_files(d, objset):
             )
 
             enrich_source_package(d, dl, fd, file_name, primary_purpose)
+            set_package_identity(d, dl, fd)
 
             if release_date is not None:
                 dl.releaseTime = release_date
@@ -583,11 +597,11 @@ def add_custom_annotations(d, objset, obj):
         )
 
 
-def set_purls(spdx_package, purls):
+def set_purls(spdx_package, purls, dependency_purls=()):
     if purls:
         spdx_package.software_packageUrl = purls[0]
 
-    for p in sorted(set(purls)):
+    for p in sorted(set(purls) | set(dependency_purls)):
         spdx_package.externalIdentifier.append(
             oe.spdx30.ExternalIdentifier(
                 externalIdentifierType=oe.spdx30.ExternalIdentifierType.packageUrl,
@@ -965,6 +979,14 @@ def create_spdx(d):
     source_files = add_download_files(d, build_objset)
     build_inputs |= source_files
 
+    # The output packages inherit the PURLs of the downloads they are built
+    # from, as the code of statically linked dependencies is in them.
+    dependency_purls = {
+        dl.software_packageUrl
+        for dl in source_files
+        if getattr(dl, "software_packageUrl", None)
+    }
+
     recipe_spdx_license = add_license_expression(
         d, build_objset, d.getVar("LICENSE"), license_data, [recipe_objset]
     )
@@ -1078,7 +1100,7 @@ def create_spdx(d):
                 or ""
             ).split()
 
-            set_purls(spdx_package, purls)
+            set_purls(spdx_package, purls, dependency_purls)
 
             pkg_objset.new_scoped_relationship(
                 [oe.sbom30.get_element_link_id(build)],
