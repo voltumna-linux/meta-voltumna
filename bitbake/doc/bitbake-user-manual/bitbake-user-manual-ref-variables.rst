@@ -931,45 +931,6 @@ overview of their function and contents.
       For details on the syntax, see the documentation by following the
       previous link.
 
-   :term:`BBFILES_DYNAMIC`
-      Activates content depending on presence of identified layers.  You
-      identify the layers by the collections that the layers define.
-
-      Use the :term:`BBFILES_DYNAMIC` variable to avoid ``.bbappend`` files whose
-      corresponding ``.bb`` file is in a layer that attempts to modify other
-      layers through ``.bbappend`` but does not want to introduce a hard
-      dependency on those other layers.
-
-      Additionally you can prefix the rule with "!" to add ``.bbappend`` and
-      ``.bb`` files in case a layer is not present.  Use this avoid hard
-      dependency on those other layers.
-
-      Use the following form for :term:`BBFILES_DYNAMIC`::
-
-         collection_name:filename_pattern
-
-      The following example identifies two collection names and two filename
-      patterns::
-
-         BBFILES_DYNAMIC += "\
-             clang-layer:${LAYERDIR}/bbappends/meta-clang/*/*/*.bbappend \
-             core:${LAYERDIR}/bbappends/openembedded-core/meta/*/*/*.bbappend \
-         "
-
-      When the collection name is prefixed with "!" it will add the file pattern in case
-      the layer is absent::
-
-         BBFILES_DYNAMIC += "\
-             !clang-layer:${LAYERDIR}/backfill/meta-clang/*/*/*.bb \
-         "
-
-      This next example shows an error message that occurs because invalid
-      entries are found, which cause parsing to fail::
-
-         ERROR: BBFILES_DYNAMIC entries must be of the form {!}<collection name>:<filename pattern>, not:
-         /work/my-layer/bbappends/meta-security-isafw/*/*/*.bbappend
-         /work/my-layer/bbappends/openembedded-core/meta/*/*/*.bbappend
-
    :term:`BBINCLUDED`
       Contains a space-separated list of all of all files that BitBake's
       parser included during parsing of the current file.
@@ -1023,16 +984,16 @@ overview of their function and contents.
       BitBake to ignore all recipe and recipe append files in
       ``recipes-bsp`` directory (recursively) of ``meta-ti-bsp``::
 
-         BBMASK = "${BBFILE_PATTERN_meta-ti-bsp}/recipes-bsp/"
+         BBMASK = "^${LAYERDIR_meta-ti-bsp}/recipes-bsp/"
 
       If you want to mask out multiple directories or recipes, you can
       specify multiple regular expression fragments. This next example
       masks out multiple directories and individual recipes::
 
-         BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/recipes-graphics/libgal/"
-         BBMASK += "${BBFILE_PATTERN_openembedded-layer}/recipes-support/"
-         BBMASK += "${BBFILE_PATTERN_openembedded-layer}/.*/openldap"
-         BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/.*/optee.*\.bbappend"
+         BBMASK += "^${LAYERDIR_meta-ti-bsp}/recipes-graphics/libgal/"
+         BBMASK += "^${LAYERDIR_meta-oe}/recipes-support/"
+         BBMASK += "^${LAYERDIR_meta-oe}/.*/openldap"
+         BBMASK += "^${LAYERDIR_meta-ti-bsp}/.*/optee.*\.bbappend"
 
       This masks:
 
@@ -1053,12 +1014,12 @@ overview of their function and contents.
          directory and not a file, you must end the expression with a trailing
          slash. That is::
 
-            BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/recipes-graphics/libgal/"
+            BBMASK += "^${LAYERDIR_meta-ti-bsp}/recipes-graphics/libgal/"
 
          Will match anything under ``recipes-graphics/ligbal/`` directory of
          ``meta-ti-bsp``. And::
 
-            BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/recipes-graphics/libgal"
+            BBMASK += "^${LAYERDIR_meta-ti-bsp}/recipes-graphics/libgal"
 
          Will match in ``meta-ti-bsp`` any file prefixed with ``libgal`` in
          ``recipes-graphics/`` and any directory (recursively; and its
@@ -1075,8 +1036,7 @@ overview of their function and contents.
       .. note::
 
          Because these are complete regular expressions, failing to start the
-         pattern with a ``^`` sign (which is usually the first character in
-         :term:`BBFILE_PATTERN`) means it can match *any* portion of a path.
+         pattern with a ``^`` sign means it can match *any* portion of a path.
          Take the following as an example::
 
             BBMASK = "recipes-graphics/libgal/"
@@ -1110,7 +1070,7 @@ overview of their function and contents.
          makes sure that doesn't happen. However, this doesn't prevent matching
          a directory ``recipes-graphics/libgal/`` from another layer.
 
-         Again, we highly recommend using :term:`BBFILE_PATTERN` in the
+         Again, we highly recommend using ``^`` and :term:`LAYERDIR` in the
          expressions to specify absolute paths specific to one layer.
 
    :term:`BBMULTICONFIG`
@@ -1177,19 +1137,19 @@ overview of their function and contents.
       so it does not need to be parsed every time BitBake is started.
 
    :term:`DEFAULT_PREFERENCE`
-      Specifies a weak bias for recipe selection priority.
+      Specifies a weak bias for recipe selection priority, when the same recipe
+      is provided by different layers.
 
-      The most common usage of this is variable is to set it to "-1" within
-      a recipe for a development version of a piece of software. Using the
-      variable in this way causes the stable version of the recipe to build
-      by default in the absence of :term:`PREFERRED_VERSION` being used to
-      build the development version.
+      By default, recipes have a preference of "0". Setting
+      :term:`DEFAULT_PREFERENCE` to "-1" makes the recipe unlikely to be used
+      unless it is explicitly selected. Setting :term:`DEFAULT_PREFERENCE` to
+      "1" makes it likely the recipe is used. :term:`PREFERRED_VERSION`
+      overrides any :term:`DEFAULT_PREFERENCE` setting, if the same recipe is
+      provided with different versions among the different layers.
 
-      .. note::
-
-         The bias provided by DEFAULT_PREFERENCE is weak and is overridden by
-         :term:`BBFILE_PRIORITY` if that variable is different between two
-         layers that contain different versions of the same recipe.
+      :term:`DEFAULT_PREFERENCE` is often used to mark newer and more
+      experimental recipe versions until they have undergone sufficient testing
+      to be considered stable.
 
    :term:`DEPENDS`
       Lists a recipe's build-time dependencies (i.e. other recipe files).
@@ -1317,22 +1277,39 @@ overview of their function and contents.
       ":ref:`bitbake-user-manual/bitbake-user-manual-metadata:\`\`inherit\`\` configuration directive`"
       section.
 
-   :term:`LAYERDEPENDS`
-      Lists the layers, separated by spaces, upon which this recipe
-      depends. Optionally, you can specify a specific layer version for a
-      dependency by adding it to the end of the layer name with a colon,
-      (e.g. "anotherlayer:3" to be compared against
-      :term:`LAYERVERSION`\ ``_anotherlayer`` in
-      this case). BitBake produces an error if any dependency is missing or
-      the version numbers do not match exactly (if specified).
+   :term:`LAYERSERIES_CORENAMES`
+      The :term:`LAYERSERIES_CORENAMES` variable sets a list of versions the
+      other layers enabled in the build should be compatible with. Only one
+      layer should set this variable.
 
-      You use this variable in the ``conf/layer.conf`` file. You must also
-      use the specific layer name as a suffix to the variable (e.g.
-      ``LAYERDEPENDS_mylayer``).
+      In OpenEmbedded, the ``openembedded-core`` layer sets this variable.
+
+   :term:`LAYER_PASSTHROUGH_VARS_PREFIXES`
+      The :term:`LAYER_PASSTHROUGH_VARS_PREFIXES` variable should be set by one
+      layer only (the first one in the :term:`BBLAYERS` list wins) and contains
+      a list of variable prefixes: the matching variables are the **only** ones
+      that can be set from the ``conf/layer.conf`` file and that set a global
+      value for the variable.
+
+   :term:`LAYERDEPENDS`
+      Lists the layers, separated by spaces, on which this layer depends.
+
+      Optionally, you can specify a specific layer version for a dependency
+      by adding it to the end of the layer name. Here is an example::
+
+         LAYERDEPENDS = "anotherlayer (=3)"
+
+      In this previous example, version 3 of ``anotherlayer`` is compared
+      against the :term:`LAYERVERSION` definition of ``anotherlayer``.
+
+      An error is produced if any dependency is missing or the version
+      numbers (if specified) do not match exactly.
+
+      This variable is used in the ``conf/layer.conf`` file.
 
    :term:`LAYERDIR`
-      This variable is automatically defined by :term:`BitBake` when parsing the
-      layers: when :term:`BitBake` reads the :term:`BBLAYERS` variable, it sets
+      This variable is automatically defined by BitBake when parsing the
+      layers: when BitBake reads the :term:`BBLAYERS` variable, it sets
       a new ``LAYERDIR_<layer name>`` variable containing the absolute layer path
       for each layer in the list. The ``<layer name>`` value is determined from the
       layer's :term:`LAYERNAME`.
@@ -1341,8 +1318,23 @@ overview of their function and contents.
       When used inside the ``layer.conf`` configuration file, this variable
       provides the name assigned to the current layer.
 
+   :term:`LAYERRECOMMENDS`
+      Lists the layers, separated by spaces, recommended for use with this
+      layer.
+
+      Optionally, you can specify a specific layer version for a
+      recommendation by adding the version to the end of the layer name.
+      Here is an example::
+
+         LAYERRECOMMENDS = "anotherlayer (=3)"
+
+      In this previous example, version 3 of ``anotherlayer`` is compared
+      against the :term:`LAYERVERSION` definition of ``anotherlayer``.
+
+      This variable is used in the ``conf/layer.conf`` file.
+
    :term:`LAYERSERIES_COMPAT`
-      Lists the versions of the OpenEmbedded-Core (OE-Core) for which
+      Lists the versions of the OpenEmbedded-Core (OE-Core) series for which
       a layer is compatible. Using the :term:`LAYERSERIES_COMPAT` variable
       allows the layer maintainer to indicate which combinations of the
       layer and OE-Core can be expected to work. The variable gives the
@@ -1355,7 +1347,7 @@ overview of their function and contents.
       "mickledore"). To specify multiple OE-Core versions for the layer, use
       a space-separated list::
 
-         LAYERSERIES_COMPAT_layer_root_name = "kirkstone mickledore"
+         LAYERSERIES_COMPAT = "kirkstone mickledore"
 
       .. note::
 
@@ -1366,13 +1358,9 @@ overview of their function and contents.
 
    :term:`LAYERVERSION`
       Optionally specifies the version of a layer as a single number. You
-      can use this variable within
-      :term:`LAYERDEPENDS` for another layer in
-      order to depend on a specific version of the layer.
-
-      You use this variable in the ``conf/layer.conf`` file. You must also
-      use the specific layer name as a suffix to the variable (e.g.
-      ``LAYERDEPENDS_mylayer``).
+      can use this within :term:`LAYERDEPENDS` for
+      another layer in order to depend on a specific version of the layer.
+      This variable is used in the ``conf/layer.conf`` file.
 
    :term:`LICENSE`
       The list of source licenses for the recipe.
