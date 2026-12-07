@@ -1,12 +1,12 @@
 BASEDIR="${PWD}/`dirname ${BASH_SOURCE}`"
 
 export BITBAKEDIR="${BASEDIR}/bitbake"
-export TEMPLATECONF="${BASEDIR}/conf"
+export TEMPLATECONF="${BASEDIR}/meta-voltumna/conf/templates/default"
 
 export DISTRO="voltumna"
 export MACHINE
 export SDKMACHINE
 export IMAGE_VERSION=""
-export BB_ENV_EXTRAWHITE="$BB_ENV_EXTRAWHITE IMAGE_VERSION"
+export BB_ENV_PASSTHROUGH_ADDITIONS="${BB_ENV_PASSTHROUGH_ADDITIONS:-} IMAGE_VERSION"
 
 source "${BASEDIR}/openembedded-core/oe-init-build-env" "$@"

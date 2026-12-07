@@ -6,7 +6,7 @@ BBPATH = "${TOPDIR}"
 BBFILES ?= ""
 
 BBLAYERS ?= " \
-  ##OEROOT##/../../meta-voltumna \
+  ##OEROOT##/../../meta-voltumna/meta-voltumna \
   ##OEROOT##/../meta-dpdk \
   ##OEROOT##/../meta-tango \
   ##OEROOT##/../meta-mingw \
