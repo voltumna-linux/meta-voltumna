@@ -1,12 +1,12 @@
 # LAYER_CONF_VERSION is increased each time build/conf/bblayers.conf
 # changes incompatibly
-LCONF_VERSION = "7"
+LCONF_VERSION = "8"
 
 BBPATH = "${TOPDIR}"
 BBFILES ?= ""
 
 BBLAYERS ?= " \
-  ##OEROOT##/../../meta-voltumna \
+  ##OEROOT##/../../meta-voltumna/meta-voltumna \
   ##OEROOT##/../meta-dpdk \
   ##OEROOT##/../meta-tango \
   ##OEROOT##/../meta-mingw \

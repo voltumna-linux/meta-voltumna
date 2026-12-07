@@ -1,7 +1,7 @@
 BASEDIR="${PWD}/`dirname ${BASH_SOURCE}`"
 
 export BITBAKEDIR="${BASEDIR}/bitbake"
-export TEMPLATECONF="${BASEDIR}/conf"
+export TEMPLATECONF="${BASEDIR}/meta-voltumna/conf/templates/default"
 
 export DISTRO="voltumna"
 export MACHINE
