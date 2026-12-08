@@ -1518,6 +1518,7 @@ cmd_import() {{
         case "$1" in
             # Source registry authentication options
             --src-authfile)
+                [ ! -f "$2" ] && {{ echo "Error: Auth file not found: $2" >&2; return 1; }}
                 src_auth_args="--src-authfile $2"
                 shift 2
                 ;;

@@ -49,8 +49,9 @@ def registry_script(request):
     Looks in order:
     1. --registry-script command line option
     2. CONTAINER_REGISTRY_SCRIPT environment variable
-    3. $TOPDIR/container-registry/container-registry.sh
-    4. Common locations based on cwd
+    3. <--build-dir>/container-registry/container-registry.sh
+    4. $TOPDIR/container-registry/container-registry.sh
+    5. Common locations based on cwd
     """
     # Check command line option
     script_path = request.config.getoption("--registry-script", default=None)
@@ -58,6 +59,11 @@ def registry_script(request):
     if script_path is None:
         # Check environment variable
         script_path = os.environ.get("CONTAINER_REGISTRY_SCRIPT")
+
+    if script_path is None:
+        build_dir = request.config.getoption("--build-dir", default=None)
+        if build_dir:
+            script_path = os.path.join(build_dir, "container-registry", "container-registry.sh")
 
     if script_path is None:
         # Try TOPDIR-based path
@@ -692,7 +698,7 @@ class TestRegistryAuthentication:
         registry_session.ensure_running()
         result = registry_session.push_with_args("--auth-mode", "invalid")
         assert result.returncode != 0
-        assert "unknown" in result.stdout.lower() or "error" in result.stdout.lower()
+        assert "unknown" in result.stderr.lower() or "error" in result.stderr.lower()
 
     def test_push_with_none_auth_mode(self, registry_session):
         """Test that none auth mode works (default)."""
@@ -708,7 +714,7 @@ class TestRegistryAuthentication:
         monkeypatch.setenv("HOME", str(tmp_path))
         result = registry_session.push_with_args("--use-home-auth")
         assert result.returncode != 0
-        assert "not found" in result.stdout.lower() or "error" in result.stdout.lower()
+        assert "not found" in result.stderr.lower() or "error" in result.stderr.lower()
 
     def test_push_with_authfile_nonexistent(self, registry_session, tmp_path):
         """Test that authfile mode fails when file doesn't exist."""
@@ -716,7 +722,7 @@ class TestRegistryAuthentication:
         nonexistent = tmp_path / "nonexistent-auth.json"
         result = registry_session.push_with_args("--authfile", str(nonexistent))
         assert result.returncode != 0
-        assert "not found" in result.stdout.lower() or "error" in result.stdout.lower()
+        assert "not found" in result.stderr.lower() or "error" in result.stderr.lower()
 
     def test_push_with_credsfile_nonexistent(self, registry_session, tmp_path):
         """Test that credsfile mode fails when file doesn't exist."""
@@ -724,7 +730,7 @@ class TestRegistryAuthentication:
         nonexistent = tmp_path / "nonexistent-creds"
         result = registry_session.push_with_args("--credsfile", str(nonexistent))
         assert result.returncode != 0
-        assert "not found" in result.stdout.lower() or "error" in result.stdout.lower()
+        assert "not found" in result.stderr.lower() or "error" in result.stderr.lower()
 
     def test_push_with_credsfile_incomplete(self, registry_session, tmp_path):
         """Test that credsfile mode fails when file is incomplete."""
@@ -734,7 +740,7 @@ class TestRegistryAuthentication:
         creds_file.write_text("CONTAINER_REGISTRY_USER=testuser\n")
         result = registry_session.push_with_args("--credsfile", str(creds_file))
         assert result.returncode != 0
-        assert "must contain" in result.stdout.lower() or "error" in result.stdout.lower()
+        assert "must contain" in result.stderr.lower() or "error" in result.stderr.lower()
 
     def test_push_with_valid_credsfile_user_password(self, registry_session, tmp_path):
         """Test push with valid credsfile (username/password).
@@ -798,7 +804,7 @@ class TestRegistryAuthentication:
 
         result = registry_session.push_with_args("--auth-mode", "env")
         assert result.returncode != 0
-        assert "requires" in result.stdout.lower() or "error" in result.stdout.lower()
+        assert "requires" in result.stderr.lower() or "error" in result.stderr.lower()
 
     def test_push_with_env_auth_mode_token(self, registry_session, monkeypatch):
         """Test env auth mode with token environment variable."""
@@ -836,9 +842,8 @@ class TestRegistryAuthentication:
             "--src-authfile", str(nonexistent),
             check=False
         )
-        # Skopeo should fail when auth file doesn't exist
-        # Just verify we pass the option through correctly
-        assert result.returncode != 0 or "error" in result.stdout.lower()
+        # The script checks the file exists: skopeo ignores a missing authfile
+        assert result.returncode != 0 or "error" in result.stderr.lower()
 
     def test_import_with_src_credsfile(self, registry_session, tmp_path):
         """Test import with source credentials file."""
@@ -882,17 +887,24 @@ class TestSecureRegistry:
 
     Prerequisites:
         - openssl and htpasswd must be installed on the system
-        - CONTAINER_REGISTRY_SECURE=1 environment variable
+
+    Each test starts its own TLS+auth registry on port 5001 with its own
+    storage, so it never touches the user's running registry.
     """
 
+    TEST_PORT = "5001"
+
     @pytest.fixture
-    def secure_env(self, tmp_path, monkeypatch):
+    def secure_env(self, registry, tmp_path, monkeypatch):
         """Set up environment for secure registry testing."""
         storage = tmp_path / "container-registry"
         storage.mkdir()
         monkeypatch.setenv("CONTAINER_REGISTRY_STORAGE", str(storage))
         monkeypatch.setenv("CONTAINER_REGISTRY_SECURE", "1")
-        return storage
+        monkeypatch.setenv("CONTAINER_REGISTRY_AUTH", "1")
+        monkeypatch.setenv("CONTAINER_REGISTRY_URL", f"localhost:{self.TEST_PORT}")
+        yield storage
+        registry.stop()
 
     def test_help_shows_secure_mode(self, registry):
         """Test that help documents secure mode."""
@@ -1094,7 +1106,7 @@ class TestSecureRegistry:
         curl_result = subprocess.run([
             "curl", "-s", "--cacert", str(ca_cert),
             "-u", f"yocto:{password}",
-            "https://localhost:5000/v2/_catalog"
+            f"https://localhost:{self.TEST_PORT}/v2/_catalog"
         ], capture_output=True, text=True, timeout=30)
 
         # Should get valid JSON response

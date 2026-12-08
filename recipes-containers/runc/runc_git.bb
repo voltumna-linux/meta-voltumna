@@ -1,11 +1,11 @@
 include runc.inc
 
-SRCREV = "8195168248cf614a83ca268f3bb883dc7cc35aac"
+SRCREV = "60ffb9c948231a2edb6a60de6d63452b4aee6554"
 SRC_URI = " \
-    git://github.com/opencontainers/runc;branch=release-1.5;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
+    git://github.com/opencontainers/runc;branch=main;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
     file://0001-Makefile-respect-GOBUILDFLAGS-for-runc-and-remove-re.patch \
     "
-RUNC_VERSION = "1.5.1"
+RUNC_VERSION = "1.6.0"
 
 # for compatibility with existing RDEPENDS that have existed since
 # runc-docker and runc-opencontainers were separate

@@ -9,8 +9,7 @@ lightweight Kubernetes suitable for small/edge devices.
 Add to `local.conf`:
 
 ```bash
-require conf/distro/include/meta-virt-host.conf
-require conf/distro/include/container-host-k3s.conf
+OE_FRAGMENTS += "meta-virtualization/meta-virt-host meta-virtualization/container-host-k3s"
 require conf/distro/include/meta-virt-dev.conf
 MACHINE = "qemux86-64"
 ```

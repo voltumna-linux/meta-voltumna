@@ -9,10 +9,19 @@ technologies required to build complete solutions ranging from embedded systems
 to full deep CNCF stack deployments.
 
 The bbappend files for some recipes (e.g. linux-yocto) in this layer need to
-have 'virtualization' in DISTRO_FEATURES to have effect. To enable them, add
-in configuration file the following line.
+have 'virtualization' in DISTRO_FEATURES to have effect. The simplest way to
+set it, along with the container and versions configuration, is the
+meta-virt-host configuration fragment. Add to local.conf:
 
-  DISTRO_FEATURES:append = " virtualization"
+  OE_FRAGMENTS += "meta-virtualization/meta-virt-host"
+
+and a container profile, Xen or KVM fragment as needed, for example:
+
+  OE_FRAGMENTS += "meta-virtualization/container-host-podman"
+
+The fragments are in conf/fragments/; docs/build-profiles.md describes each
+one. If no host fragment is enabled, bitbake warns that the layer recommends
+one.
 
 Depending on your use case, there are other distro features in meta-virtualization
 that may also be enabled:

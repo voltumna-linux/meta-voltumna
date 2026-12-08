@@ -44,8 +44,8 @@ DESCRIPTION = "Linux container runtime \
 # so we get that tag, and make it our SRCREVS:
 #
 
-SRCREV_moby = "9bad21ba35b971ab4c491f4338eb8fb3dd982ecc"
-SRCREV_cli = "28f756087eea5fa301f3fbf12b01ae62f91521c2"
+SRCREV_moby = "54a6e62680e752843e4211fdea7c92fee1b175e0"
+SRCREV_cli = "2ca2ee70dcb304f61be9558818aa770f6b911dd4"
 SRCREV_FORMAT = "moby"
 SRC_URI = "\
 	git://github.com/moby/moby.git;nobranch=1;name=moby;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
@@ -63,7 +63,7 @@ require docker.inc
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://src/import/LICENSE;md5=4859e97a9c7780e77972d989f0823f28"
 
-DOCKER_VERSION = "v29.7.2"
+DOCKER_VERSION = "v29.10.0"
 PV = "${DOCKER_VERSION}+git${SRCREV_moby}"
 
 CVE_PRODUCT = "docker mobyproject:moby"

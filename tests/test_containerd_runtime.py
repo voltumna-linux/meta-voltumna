@@ -192,11 +192,11 @@ class TestContainerdProfileStatic:
     """Static checks on containerd profile configuration."""
 
     def test_profile_conf_exists(self, meta_virt_dir):
-        path = meta_virt_dir / "conf" / "distro" / "include" / "container-host-containerd.conf"
+        path = meta_virt_dir / "conf" / "fragments" / "container-host-containerd.conf"
         assert path.exists()
 
     def test_profile_sets_containerd(self, meta_virt_dir):
-        content = (meta_virt_dir / "conf" / "distro" / "include" / "container-host-containerd.conf").read_text()
+        content = (meta_virt_dir / "conf" / "fragments" / "container-host-containerd.conf").read_text()
         assert 'CONTAINER_PROFILE = "containerd"' in content
 
     def test_profile_inc_exists(self, meta_virt_dir):

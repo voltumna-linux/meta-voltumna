@@ -2,56 +2,73 @@
 
 ## Overview
 
-meta-virtualization provides configuration fragments in `conf/distro/include/`
-that replace the manual DISTRO_FEATURES, CONTAINER_PROFILE, and related
-settings typically scattered across `local.conf`. Each fragment is a small
-`.conf` file that sets the minimum variables needed for a specific build
-profile.
+meta-virtualization provides configuration fragments that replace the
+manual DISTRO_FEATURES, CONTAINER_PROFILE, and related settings typically
+scattered across `local.conf`. Each fragment is a small `.conf` file in
+`conf/fragments/` that sets the minimum variables needed for a specific
+build profile.
+
+Enable fragments in `local.conf` with `OE_FRAGMENTS`, naming each one as
+`meta-virtualization/<fragment>`:
+
+```bash
+OE_FRAGMENTS += "meta-virtualization/meta-virt-host meta-virtualization/container-host-podman"
+```
+
+Each fragment also has a file of the same name in `conf/distro/include/`
+that requires it, so a `local.conf` that uses
+`require conf/distro/include/<fragment>.conf` keeps working. Use one form
+or the other for a given fragment, not both.
 
 The fragments are organized in layers:
 
 ```
-meta-virt-host.conf              <- base (always required first)
-  container-host-docker.conf     <- container profiles (pick one)
-  container-host-podman.conf
-  container-host-containerd.conf
-  container-host-k3s.conf
-  container-host-k3s-node.conf
-  container-host-incus.conf
-  container-host-crun.conf
-  container-host-runc.conf
-  xen-host.conf                  <- Xen support (composable)
-  kvm-host.conf                  <- KVM/libvirt support (composable)
-meta-virt-dev.conf               <- QEMU dev settings (opt-in)
-container-registry.conf          <- insecure registry config (opt-in)
-container-registry-secure.conf   <- TLS registry config (opt-in, instead of the above)
+meta-virt-host                   <- base (the other host fragments build on it)
+  container-host-docker          <- container profiles (pick one)
+  container-host-podman
+  container-host-containerd
+  container-host-k3s
+  container-host-k3s-node
+  container-host-incus
+  container-host-lxc
+  container-host-crun
+  container-host-runc
+  xen-host                       <- Xen support (composable)
+  vxn-host                       <- Xen plus vxn on the dom0 (instead of xen-host)
+  kvm-host                       <- KVM/libvirt support (composable)
+
+Includes in conf/distro/include/ (require from local.conf):
+  meta-virt-dev.conf             <- QEMU dev settings (opt-in)
+  container-registry.conf        <- insecure registry config (opt-in)
+  container-registry-secure.conf <- TLS registry config (opt-in, instead of the above)
 
 Distro configs:
   vruntime.conf                  <- minimal VM rootfs (BBMASK, busybox init)
   vcontainer.conf                <- OCI image builder (no BBMASK, full packages)
     both share: vruntime-base.inc  <- stripped DISTRO_FEATURES, opted-out features
 
-Multiconfigs (set by meta-virt-host.conf):
+Multiconfigs (set by meta-virt-host):
   vruntime-aarch64               <- vdkr/vpdmn VM rootfs builds
   vruntime-x86-64
   container-aarch64              <- OCI container image builds
   container-x86-64
 ```
 
+If the layer is in `bblayers.conf` but none of meta-virt-host, xen-host,
+vxn-host or kvm-host is enabled, bitbake warns that the layer recommends
+one of them.
+
 ## Quick Start
 
 Add to `local.conf`:
 
 ```bash
-# Base (always first)
-require conf/distro/include/meta-virt-host.conf
-
-# Container profile — change BUILD_PROFILE to switch
+# Base plus a container profile -- change BUILD_PROFILE to switch
 BUILD_PROFILE ?= "podman"
-require conf/distro/include/container-host-${BUILD_PROFILE}.conf
+OE_FRAGMENTS += "meta-virtualization/meta-virt-host meta-virtualization/container-host-${BUILD_PROFILE}"
 
 # Optional: Xen support (composable with any container profile)
-require conf/distro/include/xen-host.conf
+OE_FRAGMENTS += "meta-virtualization/xen-host"
 
 # Optional: QEMU development settings
 require conf/distro/include/meta-virt-dev.conf
@@ -62,12 +79,26 @@ require conf/distro/include/container-registry.conf
 MACHINE = "qemux86-64"
 ```
 
+The same configuration with the older `require` form:
+
+```bash
+require conf/distro/include/meta-virt-host.conf
+BUILD_PROFILE ?= "podman"
+require conf/distro/include/container-host-${BUILD_PROFILE}.conf
+require conf/distro/include/xen-host.conf
+```
+
 Then build:
 
 ```bash
 bitbake container-image-host    # container host image
-bitbake xen-image-minimal       # Xen image (if xen-host.conf included)
+bitbake xen-image-minimal       # Xen image (if xen-host is enabled)
 ```
+
+`bitbake-config-build list-fragments` lists the fragments and their
+descriptions, and `bitbake-config-build enable-fragment <name>` adds one
+to `conf/toolcfg.conf`. Setting `OE_FRAGMENTS` in `local.conf` does the
+same thing; the tool is not required.
 
 ## Switching Profiles
 
@@ -79,21 +110,31 @@ BUILD_PROFILE ?= "podman"       # Podman + crun + netavark
 BUILD_PROFILE ?= "containerd"   # Containerd + crun + CNI
 BUILD_PROFILE ?= "k3s"          # K3s server + embedded containerd + CNI
 BUILD_PROFILE ?= "k3s-node"     # K3s agent node
+BUILD_PROFILE ?= "incus"        # Incus + LXC
+BUILD_PROFILE ?= "lxc"          # LXC
 BUILD_PROFILE ?= "crun"         # crun only, for OCI runtime bundles
 BUILD_PROFILE ?= "runc"         # runc only, for OCI runtime bundles
 ```
 
-Or override from the command line:
+Or override it from the command line (bitbake only passes it through when
+it is in `BB_ENV_PASSTHROUGH_ADDITIONS`):
 
 ```bash
+export BB_ENV_PASSTHROUGH_ADDITIONS="$BB_ENV_PASSTHROUGH_ADDITIONS BUILD_PROFILE"
 BUILD_PROFILE=docker bitbake container-image-host
 ```
 
+Only one container-host fragment can be enabled; enabling two is an
+error. `CONTAINER_PROFILE` can also be set directly in `local.conf`
+instead of enabling a container-host fragment; an unknown value is an
+error that lists the valid profiles.
+
 ## Fragment Reference
 
-### meta-virt-host.conf (Base — Required)
+### meta-virt-host (Base)
 
-The foundation for all virtualization work. Must be included first.
+The foundation for all virtualization work. The container-host fragments
+and kvm-host build on it.
 
 **Sets:**
 - `DISTRO_FEATURES:append = " virtualization systemd seccomp vmsep vcontainer"`
@@ -107,7 +148,7 @@ full OCI tooling available) for building multi-arch container images.
 **Use standalone** for custom/mixed configurations where you want to set
 CONTAINER_PROFILE and other variables manually.
 
-### container-host-docker.conf
+### container-host-docker
 
 Docker engine stack.
 
@@ -116,7 +157,7 @@ Docker engine stack.
 
 **Results in:** docker-moby, runc, CNI networking.
 
-### container-host-podman.conf
+### container-host-podman
 
 Podman engine stack.
 
@@ -126,7 +167,7 @@ Podman engine stack.
 
 **Results in:** podman, crun, netavark + aardvark-dns networking.
 
-### container-host-containerd.conf
+### container-host-containerd
 
 Standalone containerd stack.
 
@@ -135,7 +176,7 @@ Standalone containerd stack.
 
 **Results in:** containerd, crun, CNI networking.
 
-### container-host-k3s.conf
+### container-host-k3s
 
 K3s server (control plane + agent).
 
@@ -145,7 +186,7 @@ K3s server (control plane + agent).
 
 **Results in:** k3s-server, embedded containerd, CNI plugins.
 
-### container-host-k3s-node.conf
+### container-host-k3s-node
 
 K3s agent (worker node). Joins an existing k3s server cluster.
 
@@ -155,7 +196,7 @@ K3s agent (worker node). Joins an existing k3s server cluster.
 
 **Results in:** k3s-agent, embedded containerd, CNI plugins.
 
-### container-host-crun.conf and container-host-runc.conf
+### container-host-crun and container-host-runc
 
 An OCI runtime with no container engine, for OCI runtime bundles (see
 container-bundling.md).
@@ -167,26 +208,41 @@ container-bundling.md).
 use it. Container recipes build a runtime bundle as well as their image, and
 container-bundle packages have the runtime bundles. No container networking.
 
-### xen-host.conf
+### xen-host
 
 Xen hypervisor support. Composable with any container profile.
+xen-image-minimal also needs `systemd` in DISTRO_FEATURES, which
+meta-virt-host or `INIT_MANAGER = "systemd"` provides.
 
 **Sets:**
-- `DISTRO_FEATURES:append = " xen vxn"`
+- `DISTRO_FEATURES:append = " xen"`
+- the Xen versions and Xen settings (`meta-virt-xen.inc`)
+
+**Use with:** `bitbake xen-image-minimal`
+
+### vxn-host
+
+Xen with vxn (Docker CLI for Xen) on the dom0. Use it instead of
+xen-host; it enables xen-host itself.
+
+**Sets:**
+- everything xen-host sets
+- `DISTRO_FEATURES:append = " vxn"`
 - `IMAGE_INSTALL:append:pn-xen-image-minimal = " vxn containerd-opencontainers"`
 
 **Use with:** `bitbake xen-image-minimal`
 
-### kvm-host.conf
+### kvm-host
 
-KVM/libvirt support. Composable with any container profile.
+KVM/libvirt support. Composable with any container profile. Enable
+meta-virt-host as well.
 
 **Sets:**
 - `DISTRO_FEATURES:append = " kvm"`
 
 **Use with:** `bitbake kvm-image-minimal`
 
-### meta-virt-dev.conf
+### meta-virt-dev.conf (include)
 
 QEMU development and testing settings. Only include when developing
 and testing with runqemu.
@@ -197,7 +253,7 @@ and testing with runqemu.
 - `QB_MEM ?= "-m 1024"`
 - `EXTRA_IMAGE_FEATURES ?= "allow-empty-password empty-root-password allow-root-login post-install-logging"`
 
-### container-registry.conf
+### container-registry.conf (include)
 
 Local development container registry. Defaults to insecure HTTP at
 localhost:5000 with namespace "yocto".
@@ -211,7 +267,7 @@ localhost:5000 with namespace "yocto".
 For a secure (TLS) registry, use `container-registry-secure.conf` instead.
 Don't include both.
 
-### container-registry-secure.conf
+### container-registry-secure.conf (include)
 
 Local development container registry with TLS. Defaults to HTTPS at
 localhost:5000 with namespace "yocto". The CA and server certificate are
@@ -288,10 +344,23 @@ vcontainer needs for building container images.
 
 ## Design Notes
 
-**Profiles are pure deltas.** They do not include `meta-virt-host.conf`
-themselves. This avoids BitBake duplicate inclusion warnings when
-combining multiple fragments (e.g., a container profile + xen-host.conf).
-The user must always include `meta-virt-host.conf` first.
+**Profiles are pure deltas.** They do not enable meta-virt-host
+themselves, so fragments can be combined freely (e.g., a container
+profile plus xen-host). Enable meta-virt-host as well; the order in
+`OE_FRAGMENTS` does not matter.
+
+**Settings that depend on the configuration are applied late.** The
+fragments add the `meta-virt-cfg` class to `INHERIT`. It is parsed after
+all configuration files, so it sees the final DISTRO_FEATURES and
+CONTAINER_PROFILE wherever they were set, and loads the default
+versions, the container profile settings, and the Xen and k8s settings.
+
+**Configuration checks.** The fragments also add `sanity-meta-virt`,
+which warns at the start of a build about combinations that would build
+the wrong thing: a container-host fragment or kvm-host without
+meta-virt-host, `vcontainer` without the vruntime multiconfigs, xen-host
+without `systemd`, and `vxn` without `xen`. Set
+`SKIP_META_VIRT_SANITY_CHECK = "1"` to turn the checks off.
 
 **`meta-virt-dev.conf` is separate** from the build profiles. It contains
 settings that only matter for QEMU-based development (image format,
@@ -314,14 +383,14 @@ CONF_VERSION = "2"
 ###############################################################################
 
 # Base: virtualization systemd seccomp vmsep vcontainer + BBMULTICONFIG
-require conf/distro/include/meta-virt-host.conf
+OE_FRAGMENTS += "meta-virtualization/meta-virt-host"
 
 # Container profile (switch BUILD_PROFILE to change)
 BUILD_PROFILE ?= "podman"
-require conf/distro/include/container-host-${BUILD_PROFILE}.conf
+OE_FRAGMENTS += "meta-virtualization/container-host-${BUILD_PROFILE}"
 
 # Xen support (composable with any container profile)
-require conf/distro/include/xen-host.conf
+OE_FRAGMENTS += "meta-virtualization/xen-host"
 
 # QEMU development settings (IMAGE_FSTYPES, QB_MEM, debug features)
 require conf/distro/include/meta-virt-dev.conf

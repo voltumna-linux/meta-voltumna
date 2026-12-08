@@ -14,8 +14,7 @@
 #
 # Prerequisites:
 #   - Build with k3s profile:
-#       require conf/distro/include/meta-virt-host.conf
-#       require conf/distro/include/container-host-k3s.conf
+#       OE_FRAGMENTS += "meta-virtualization/meta-virt-host meta-virtualization/container-host-k3s"
 #       MACHINE = "qemux86-64"
 #       bitbake container-image-host
 #

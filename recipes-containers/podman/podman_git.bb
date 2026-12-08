@@ -16,7 +16,7 @@ DEPENDS = " \
     gettext-native \
 "
 
-SRCREV = "0d12a23e7bc94460f7986c01c79636b63ab6cd36"
+SRCREV = "ba03f446cba1ba3d739f079a0a58e81457cc5bc1"
 SRC_URI = " \
     git://github.com/containers/podman.git;branch=main;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
     ${@bb.utils.contains('PACKAGECONFIG', 'rootless', 'file://50-podman-rootless.conf', '', d)} \
@@ -27,7 +27,7 @@ LIC_FILES_CHKSUM = "file://src/import/LICENSE;md5=3d9b931fa23ab1cacd0087f9e2ee12
 
 GO_IMPORT = "import"
 
-PV = "6.2.0-dev"
+PV = "6.3.0-dev"
 
 CVE_PRODUCT = "podman_project:podman libpod_project:libpod"
 

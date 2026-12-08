@@ -40,5 +40,5 @@ FILES:${PN} = "\
     ${datadir}/metainfo/org.cockpit_project.machines.metainfo.xml \
 "
 
-SKIP_RECIPE[cockpit-machines] ?= "${@bb.utils.contains('BBFILE_COLLECTIONS', 'webserver', '', 'Depends on meta-webserver which is not included', d)}"
+SKIP_RECIPE[cockpit-machines] ?= "${@bb.utils.have_layer('meta-oe-webserver', d, '', 'Depends on meta-webserver which is not included')}"
 

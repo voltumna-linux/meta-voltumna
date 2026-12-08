@@ -266,7 +266,10 @@ class K3sRunner:
             try:
                 if self.booted:
                     self.child.sendline('poweroff')
-                    time.sleep(2)
+                    try:
+                        self.child.expect(pexpect.EOF, timeout=60)
+                    except pexpect.TIMEOUT:
+                        pass
                 if self.child.isalive():
                     self.child.terminate(force=True)
             except Exception:

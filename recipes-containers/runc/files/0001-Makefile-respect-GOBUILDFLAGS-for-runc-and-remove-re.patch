@@ -23,6 +23,6 @@ Index: git/src/import/Makefile
  endif
 -GO_BUILD := $(GO) build $(TRIMPATH) $(GO_BUILDMODE) \
 +GO_BUILD := $(GO) build $(GOBUILDFLAGS) $(TRIMPATH) $(GO_BUILDMODE) \
- 	$(EXTRA_FLAGS) -tags "$(BUILDTAGS)" \
+ 	$(EXTRA_FLAGS) -tags "$(BUILDTAGS) urfave_cli_no_template godbus_no_tcp" \
  	-ldflags "$(LDFLAGS_COMMON) $(EXTRA_LDFLAGS)"
  

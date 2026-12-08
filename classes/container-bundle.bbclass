@@ -653,11 +653,7 @@ FILES:${PN} = "${datadir}/container-bundles"
 #
 CONTAINER_BUNDLE_DEPLOY ?= ""
 
-python () {
-    if d.getVar('CONTAINER_BUNDLE_DEPLOY') == "1":
-        # Inherit deploy class dynamically
-        bb.build.addtask('do_deploy', 'do_build', 'do_compile', d)
-}
+addtask do_deploy after do_compile before do_build
 
 do_deploy() {
     if [ "${CONTAINER_BUNDLE_DEPLOY}" != "1" ]; then

@@ -275,23 +275,25 @@ relocatable SDK dom0 that ships in the vxn tarball.
 
 ### Adding vxn to your own dom0 (`local.conf` fragments)
 
-The layer ships fragments under `conf/distro/include/` so you do not
-hand-list features. `xen-host.conf` gives a plain Xen dom0; `vxn-host.conf`
-layers vxn tooling on top of that:
+The layer ships configuration fragments so you do not hand-list features.
+`xen-host` gives a plain Xen dom0; `vxn-host` layers vxn tooling on top of
+that:
 
 ```
 # local.conf
-require conf/distro/include/meta-virt-host.conf
-require conf/distro/include/vxn-host.conf
+OE_FRAGMENTS += "meta-virtualization/meta-virt-host meta-virtualization/vxn-host"
 
 MACHINE = "qemux86-64"
 bitbake xen-image-minimal
 ```
 
-`vxn-host.conf` sets `DISTRO_FEATURES += "xen vxn"` and pulls the vxn
-package + containerd + `vxn-docker-config` into `xen-image-minimal`. A
-`require xen-host.conf` alone (without `vxn-host.conf`) gives a plain
-Xen dom0 with no vxn — being a Xen host does not imply vxn.
+`require conf/distro/include/meta-virt-host.conf` and
+`require conf/distro/include/vxn-host.conf` do the same.
+
+`vxn-host` enables `xen-host`, adds `vxn` to DISTRO_FEATURES and pulls the
+vxn package + containerd + `vxn-docker-config` into `xen-image-minimal`.
+`xen-host` alone (without `vxn-host`) gives a plain Xen dom0 with no
+vxn — being a Xen host does not imply vxn.
 
 ### Building the SDK dom0 (`vxn-*` multiconfig)
 
