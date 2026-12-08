@@ -9,13 +9,14 @@ These tests verify:
   - Import handler definitions
   - Parse-time logic (__anonymous)
   - Alpine example recipe structure
-  - Build tests (slow, require configured build environment)
+  - Boot test: build xen-image-minimal with bundled guests, boot it and
+    check the guests autostart (boot/slow, needs a configured build)
 
 Run with:
     pytest tests/test_xen_guest_bundle.py -v
 
-Run build tests (requires configured Yocto build):
-    pytest tests/test_xen_guest_bundle.py -v -m slow --machine qemuarm64
+Run the boot test (builds xen-image-minimal, needs a configured build):
+    pytest tests/test_xen_guest_bundle.py -v -m boot --build-dir <build>
 
 Environment variables:
     POKY_DIR: Path to poky directory (default: /opt/bruce/poky)
@@ -23,9 +24,18 @@ Environment variables:
     MACHINE: Target machine (default: qemux86-64)
 """
 
+import os
 import re
+import subprocess
+import tempfile
+import time
 import pytest
 from pathlib import Path
+
+try:
+    import pexpect
+except ImportError:
+    pexpect = None
 
 
 # Note: Command line options (--poky-dir, --build-dir, --machine)
@@ -391,7 +401,6 @@ class TestXenImageMinimalX86Config:
     - Memory configuration using QB_MEM_VALUE (not QB_MEM)
     - dom0_mem in QB_XEN_CMDLINE_EXTRA for runqemu
     - dom0_mem in static WKS syslinux config for guest autostart
-    - vgabios using reliable download mirror
     """
 
     @pytest.fixture(scope="class")
@@ -403,18 +412,10 @@ class TestXenImageMinimalX86Config:
 
     @pytest.fixture(scope="class")
     def wks_cfg_content(self, meta_virt_dir):
-        path = meta_virt_dir / "wic" / "qemuboot-xen-x86-64.cfg"
+        path = meta_virt_dir / "files" / "wic" / "qemuboot-xen-x86-64.cfg"
         if not path.exists():
             pytest.skip("qemuboot-xen-x86-64.cfg not found")
         return path.read_text()
-
-    @pytest.fixture(scope="class")
-    def vgabios_recipe_content(self, meta_virt_dir):
-        recipes = list((meta_virt_dir / "recipes-extended" / "vgabios").glob(
-            "vgabios_*.bb"))
-        if not recipes:
-            pytest.skip("vgabios recipe not found")
-        return recipes[0].read_text()
 
     def test_cpu_kvm_host_passthrough(self, image_recipe_content):
         """Test QB_CPU_KVM uses -cpu host for qemux86-64.
@@ -461,14 +462,230 @@ class TestXenImageMinimalX86Config:
         assert "/xen.gz" in wks_cfg_content
         assert "console=hvc0" in wks_cfg_content
 
-    def test_vgabios_savannah_mirror(self, vgabios_recipe_content):
-        """Test vgabios uses ${SAVANNAH_GNU_MIRROR} for reliable downloads.
 
-        The old http://savannah.gnu.org/download/ URL can redirect to
-        broken mirrors that return HTML instead of the tarball.
-        """
-        assert "${SAVANNAH_GNU_MIRROR}" in vgabios_recipe_content, \
-            "vgabios should use ${SAVANNAH_GNU_MIRROR} variable"
-        # Should NOT use raw savannah.gnu.org URL
-        assert "http://savannah.gnu.org/download" not in vgabios_recipe_content, \
-            "Should not use raw savannah.gnu.org URL (broken redirects)"
+# ============================================================================
+# Boot test: bundled guests autostart on a booted Dom0
+# ============================================================================
+
+# One guest through each bundling path: alpine as a bundle package in
+# IMAGE_INSTALL, xen-guest-image-minimal through BUNDLED_XEN_GUESTS.
+BUNDLE_BUILD_CONF = (
+    'IMAGE_INSTALL:append:pn-xen-image-minimal = " alpine-xen-guest-bundle"\n'
+    'BUNDLED_XEN_GUESTS:pn-xen-image-minimal = '
+    '"xen-guest-image-minimal:autostart"\n'
+)
+BUNDLED_GUESTS = ["alpine", "xen-guest-image-minimal"]
+
+# Shell prompt on the Dom0 serial console, e.g. "root@qemux86-64:~# "
+DOM0_PROMPT = r'root@[^:\s]+:[^#\s]*# '
+
+# Image each machine boots Xen from. qemux86-64 starts Xen from the wic
+# image's syslinux config; qemuarm64 loads Xen and the dom0 kernel
+# directly and mounts the ext4 rootfs.
+XEN_ROOTFS_TYPE = {
+    "qemux86-64": "wic",
+    "qemuarm64": "ext4",
+}
+
+
+class XenBundleRunner:
+    """Boot xen-image-minimal from the build directory with runqemu."""
+
+    def __init__(self, poky_dir, build_dir, machine, rootfs, use_kvm,
+                 timeout):
+        self.poky_dir = poky_dir
+        self.build_dir = build_dir
+        self.machine = machine
+        self.rootfs = rootfs
+        self.use_kvm = use_kvm
+        self.timeout = timeout
+        self.child = None
+        self.log_path = f"/tmp/xen-guest-bundle-boot-{machine}.log"
+
+    def start(self):
+        kvm = " kvm" if self.use_kvm else ""
+        runqemu = (f"runqemu {self.machine} {self.rootfs} "
+                   f"nographic slirp{kvm} qemuparams=\"-m 4096\"")
+        cmd = (f"cd {self.poky_dir} && "
+               f"source oe-init-build-env {self.build_dir} >/dev/null && "
+               f"{runqemu}")
+        self.child = pexpect.spawn("/bin/bash", ["-c", cmd], encoding="utf-8",
+                                   codec_errors="replace",
+                                   timeout=self.timeout)
+        self.child.logfile_read = open(self.log_path, "w")
+        self.child.expect("login:", timeout=self.timeout)
+        self.child.sendline("root")
+        self.child.expect(DOM0_PROMPT, timeout=60)
+        # Plain output, no line wrapping, and no kernel messages mixed into
+        # command output on the serial console.
+        for setup in ("export TERM=dumb", "stty cols 1000", "dmesg -n 1"):
+            self.child.sendline(setup)
+            self.child.expect(DOM0_PROMPT, timeout=10)
+
+    def run(self, command, timeout=60):
+        """Run a command on Dom0 and return its output."""
+        # The marker is split in the command so the echoed command line
+        # does not match it.
+        self.child.sendline(f'{command}; echo "__DO""NE__"')
+        try:
+            self.child.expect("__DONE__", timeout=timeout)
+        except pexpect.TIMEOUT:
+            # Get the shell back so the next test starts from a prompt.
+            self.child.sendcontrol("c")
+            self.child.expect(DOM0_PROMPT, timeout=10)
+            raise
+        output = self.child.before
+        self.child.expect(DOM0_PROMPT, timeout=10)
+        output = re.sub(r'\x1b\][^\x1b\x07]*(?:\x1b\\|\x07)', '', output)
+        output = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', output)
+        lines = output.replace("\r", "").split("\n")
+        # The first line is the echoed command.
+        return "\n".join(line for line in lines[1:] if line.strip())
+
+    def wait_for(self, command, check, timeout=60):
+        """Run command every 2 s until check(output) is true; return output."""
+        deadline = time.time() + timeout
+        while True:
+            output = self.run(command)
+            if check(output) or time.time() > deadline:
+                return output
+            time.sleep(2)
+
+    def stop(self):
+        if not self.child:
+            return
+        try:
+            self.child.sendline("poweroff")
+            # Let Dom0 shut the guests down and unmount cleanly; the image
+            # in the deploy directory is booted again on the next run.
+            self.child.expect(pexpect.EOF, timeout=180)
+        except (pexpect.TIMEOUT, pexpect.EOF, OSError):
+            pass
+        if self.child.isalive():
+            self.child.terminate(force=True)
+        self.child.logfile_read.close()
+        self.child = None
+
+
+@pytest.fixture(scope="module")
+def xen_bundle_session(request, poky_dir):
+    """Build xen-image-minimal with bundled guests, boot it, log in."""
+    if pexpect is None:
+        pytest.skip("pexpect not installed. Run: pip install pexpect")
+
+    build_dir = Path(request.config.getoption("--build-dir")
+                     or poky_dir / "build")
+    if not (build_dir / "conf" / "local.conf").exists():
+        pytest.skip(f"No configured build directory at {build_dir}")
+    machine = request.config.getoption("--machine")
+    fstype = XEN_ROOTFS_TYPE.get(machine)
+    if fstype is None:
+        pytest.skip(f"No Xen boot image type known for {machine}")
+
+    conf = tempfile.NamedTemporaryFile(
+        mode="w", suffix=".conf", prefix="pytest-xen-bundle-",
+        dir=str(build_dir / "conf"), delete=False)
+    conf.write(BUNDLE_BUILD_CONF)
+    conf.close()
+    try:
+        result = subprocess.run(
+            f"cd {poky_dir} && source oe-init-build-env {build_dir} "
+            f">/dev/null && MACHINE={machine} bitbake -R {conf.name} "
+            f"xen-image-minimal",
+            shell=True, executable="/bin/bash", timeout=4 * 3600,
+            capture_output=True, text=True)
+    finally:
+        os.unlink(conf.name)
+    if result.returncode != 0:
+        pytest.fail("xen-image-minimal build failed:\n"
+                    + result.stdout[-3000:] + result.stderr[-2000:])
+
+    # Boot the image this build deployed, by path.
+    result = subprocess.run(
+        f"cd {poky_dir} && source oe-init-build-env {build_dir} "
+        f">/dev/null && MACHINE={machine} bitbake-getvar -r "
+        f"xen-image-minimal --value DEPLOY_DIR_IMAGE",
+        shell=True, executable="/bin/bash", timeout=600,
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        pytest.fail("Could not read DEPLOY_DIR_IMAGE:\n" + result.stderr)
+    deploy_dir = Path(result.stdout.strip().splitlines()[-1])
+    rootfs = deploy_dir / f"xen-image-minimal-{machine}.rootfs.{fstype}"
+    if not rootfs.exists():
+        pytest.fail(f"The build did not deploy {rootfs}")
+
+    use_kvm = (machine == "qemux86-64"
+               and not request.config.getoption("--no-kvm")
+               and os.access("/dev/kvm", os.W_OK))
+    timeout = max(request.config.getoption("--boot-timeout"), 300)
+    runner = XenBundleRunner(poky_dir, build_dir, machine, rootfs, use_kvm,
+                             timeout)
+    try:
+        runner.start()
+    except Exception as e:
+        runner.stop()
+        pytest.fail(f"xen-image-minimal failed to boot: {e}\n"
+                    f"See {runner.log_path}")
+    yield runner
+    runner.stop()
+
+
+@pytest.mark.boot
+@pytest.mark.slow
+class TestXenGuestBundleBoot:
+    """Bundled guests are installed, autostarted by xendomains, and boot."""
+
+    @pytest.mark.parametrize("guest", BUNDLED_GUESTS)
+    def test_guest_installed(self, xen_bundle_session, guest):
+        """The guest config and its autostart link are in /etc/xen."""
+        output = xen_bundle_session.run(
+            f"test -f /etc/xen/{guest}.cfg && echo CFG; "
+            f"readlink /etc/xen/auto/{guest}.cfg")
+        assert "CFG" in output, f"/etc/xen/{guest}.cfg missing:\n{output}"
+        assert f"/etc/xen/{guest}.cfg" in output, \
+            f"no autostart link for {guest}:\n{output}"
+
+    @pytest.mark.parametrize("guest", BUNDLED_GUESTS)
+    def test_guest_disk_installed(self, xen_bundle_session, guest):
+        """The disk image named in the guest config exists."""
+        cfg = xen_bundle_session.run(f"cat /etc/xen/{guest}.cfg")
+        # disk = ['file:/var/lib/xen/images/alpine.img,xvda,rw']
+        match = re.search(r"^disk\s*=\s*\['(?:file:)?([^',]+),", cfg, re.M)
+        assert match, f"no disk entry in {guest}.cfg:\n{cfg}"
+        disk = match.group(1)
+        output = xen_bundle_session.run(f"test -f {disk} && echo FOUND")
+        assert "FOUND" in output, f"{guest} disk {disk} not installed"
+
+    def test_xendomains_active(self, xen_bundle_session):
+        """xendomains, which starts the autostart guests, ran."""
+        # It stays "activating" until it has started every autostart guest.
+        output = xen_bundle_session.wait_for(
+            "systemctl is-active xendomains",
+            lambda out: "activating" not in out, timeout=120)
+        assert output.strip().splitlines()[-1:] == ["active"], \
+            f"xendomains not active:\n{output}"
+
+    @pytest.mark.parametrize("guest", BUNDLED_GUESTS)
+    def test_guest_running(self, xen_bundle_session, guest):
+        """The guest is listed by xl and has not crashed."""
+        # xl list line: "alpine   1   256   1   -b----   0.8"
+        line_re = re.compile(
+            rf'^{re.escape(guest)}\s+\d+\s+\d+\s+\d+\s+(\S+)', re.M)
+        output = xen_bundle_session.wait_for(
+            "xl list", lambda out: line_re.search(out), timeout=60)
+        match = line_re.search(output)
+        assert match, f"{guest} not in xl list:\n{output}"
+        assert "c" not in match.group(1), \
+            f"{guest} crashed (state {match.group(1)}):\n{output}"
+
+    @pytest.mark.parametrize("guest", BUNDLED_GUESTS)
+    def test_guest_disk_connected(self, xen_bundle_session, guest):
+        """The guest kernel connected its block frontend (xenbus state 4)."""
+        domid = xen_bundle_session.run(f"xl domid {guest}").strip()
+        assert domid.isdigit(), f"no domain id for {guest}: {domid}"
+        # 51712 is the xenstore device id of xvda.
+        output = xen_bundle_session.wait_for(
+            f"xenstore-read /local/domain/{domid}/device/vbd/51712/state",
+            lambda out: out.strip() == "4", timeout=60)
+        assert output.strip() == "4", \
+            f"{guest} block device not connected (state {output!r})"

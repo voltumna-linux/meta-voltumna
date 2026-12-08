@@ -1,53 +1,60 @@
-SKIP_META_VIRT_SANITY_CHECK ?= "1"
+# Configuration checks for meta-virtualization builds.
+#
+# The meta-virtualization fragments add this class to INHERIT. Problems are
+# reported as warnings at the start of the build. Set
+# SKIP_META_VIRT_SANITY_CHECK = "1" to turn the checks off.
 
-addhandler virt_bbappend_distrocheck
-virt_bbappend_distrocheck[eventmask] = "bb.event.SanityCheck"
-python virt_bbappend_distrocheck() {
-    skip_check = e.data.getVar('SKIP_META_VIRT_SANITY_CHECK') == "1"
-    if 'virtualization' not in e.data.getVar('DISTRO_FEATURES').split() and not skip_check:
-        bb.warn("You have included the meta-virtualization layer, but \
-'virtualization' has not been enabled in your DISTRO_FEATURES. Some bbappend files \
-may not take effect. See the meta-virtualization README for details on enabling \
-virtualization support.")
-}
+SKIP_META_VIRT_SANITY_CHECK ?= "0"
 
-# Check for vcontainer requirements when vcontainer distro feature is enabled
-addhandler vcontainer_sanity_check
-vcontainer_sanity_check[eventmask] = "bb.event.SanityCheck"
-python vcontainer_sanity_check() {
-    # Only run for main multiconfig (avoid duplicate messages)
-    mc = e.data.getVar('BB_CURRENT_MC') or ''
-    if mc != '':
+def meta_virt_fragment_enabled(d, name):
+    # True if conf/fragments/<name>.conf was parsed, whether it was enabled
+    # through OE_FRAGMENTS or required from local.conf
+    suffix = '/conf/fragments/%s.conf' % name
+    return any(f.endswith(suffix) for f in (d.getVar('BBINCLUDED') or '').split())
+
+addhandler meta_virt_sanity_check
+meta_virt_sanity_check[eventmask] = "bb.event.SanityCheck"
+python meta_virt_sanity_check() {
+    # Only run for the main multiconfig (avoid duplicate messages)
+    if d.getVar('BB_CURRENT_MC'):
         return
 
-    skip_check = e.data.getVar('SKIP_META_VIRT_SANITY_CHECK') == "1"
-    if skip_check:
+    if d.getVar('SKIP_META_VIRT_SANITY_CHECK') == "1":
         return
 
-    distro_features = (e.data.getVar('DISTRO_FEATURES') or "").split()
+    distro_features = (d.getVar('DISTRO_FEATURES') or "").split()
+    container_hosts = (d.getVar('META_VIRT_CONTAINER_HOSTS') or "").split()
 
-    if 'vcontainer' not in distro_features:
-        return
+    if container_hosts and 'virtualization' not in distro_features:
+        bb.warn("meta-virtualization: the container-host-%s fragment is enabled, but "
+                "'virtualization' is not in DISTRO_FEATURES. Enable the meta-virt-host "
+                "fragment as well:\n"
+                "  OE_FRAGMENTS += \"meta-virtualization/meta-virt-host\""
+                % container_hosts[0])
 
-    # Check for required BBMULTICONFIG
-    bbmulticonfig = e.data.getVar('BBMULTICONFIG') or ""
-    required_mcs = ['vruntime-aarch64', 'vruntime-x86-64']
-    missing_mcs = [mc for mc in required_mcs if mc not in bbmulticonfig]
+    if 'vcontainer' in distro_features:
+        bbmulticonfig = (d.getVar('BBMULTICONFIG') or "").split()
+        missing_mcs = [mc for mc in ['vruntime-aarch64', 'vruntime-x86-64']
+                       if mc not in bbmulticonfig]
+        if missing_mcs:
+            bb.warn("meta-virtualization: 'vcontainer' is in DISTRO_FEATURES, but "
+                    "BBMULTICONFIG is missing %s. vdkr/vpdmn need them, for example:\n"
+                    "  BBMULTICONFIG = \"vruntime-aarch64 vruntime-x86-64 container-aarch64 container-x86-64\""
+                    % ' '.join(missing_mcs))
 
-    if missing_mcs:
-        bb.warn("vcontainer: BBMULTICONFIG is missing required multiconfigs: %s\n"
-                "Add to local.conf:\n"
-                "  BBMULTICONFIG = \"vruntime-aarch64 vruntime-x86-64\"\n"
-                "This is required for building vdkr/vpdmn cross-architecture container tools."
-                % ', '.join(missing_mcs))
+    if meta_virt_fragment_enabled(d, 'xen-host') and 'systemd' not in distro_features:
+        bb.warn("meta-virtualization: the xen-host fragment is enabled, but 'systemd' "
+                "is not in DISTRO_FEATURES, so xen-image-minimal will not build. Set:\n"
+                "  INIT_MANAGER = \"systemd\"")
 
-    # Informational message about vcontainer setup
-    bb.note("vcontainer enabled. Required settings:\n"
-            "  DISTRO_FEATURES: vcontainer (detected)\n"
-            "  BBMULTICONFIG: vruntime-aarch64 vruntime-x86-64 %s\n"
-            "Optional settings:\n"
-            "  CONTAINER_PROFILE: docker|podman|crun|runc (default: docker)\n"
-            "  CONTAINER_REGISTRY_URL: registry address for container-registry feature\n"
-            "  BUNDLED_CONTAINERS: containers to bundle into images"
-            % ("(OK)" if not missing_mcs else "(MISSING)"))
+    if 'vxn' in distro_features and 'xen' not in distro_features:
+        bb.warn("meta-virtualization: 'vxn' is in DISTRO_FEATURES without 'xen'. "
+                "Enable the vxn-host fragment instead of setting vxn by hand:\n"
+                "  OE_FRAGMENTS += \"meta-virtualization/vxn-host\"")
+
+    if meta_virt_fragment_enabled(d, 'kvm-host') and 'virtualization' not in distro_features:
+        bb.warn("meta-virtualization: the kvm-host fragment is enabled, but "
+                "'virtualization' is not in DISTRO_FEATURES. Enable the meta-virt-host "
+                "fragment as well:\n"
+                "  OE_FRAGMENTS += \"meta-virtualization/meta-virt-host\"")
 }

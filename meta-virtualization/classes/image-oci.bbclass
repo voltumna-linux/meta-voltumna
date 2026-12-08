@@ -112,6 +112,14 @@ def oci_get_pm_depends(d):
         deps += ' apt-native:do_populate_sysroot'
     return deps
 
+# image.bbclass makes every image depend on the kernel (depmod data for
+# do_rootfs, and the deployed kernel for do_build). A container doesn't boot a
+# kernel, so don't build one for it. Set to "1" if the image installs kernel
+# modules.
+OCI_IMAGE_KERNEL ?= "0"
+KERNELDEPMODDEPEND = "${@'virtual/kernel:do_packagedata' if bb.utils.to_boolean(d.getVar('OCI_IMAGE_KERNEL')) else ''}"
+KERNEL_DEPLOY_DEPEND = "${@'virtual/kernel:do_deploy' if bb.utils.to_boolean(d.getVar('OCI_IMAGE_KERNEL')) else ''}"
+
 #
 # image type configuration block
 #
@@ -131,6 +139,11 @@ OCI_IMAGE_SUBARCH ?= "${@oci_map_subarch(d.getVar('TARGET_ARCH'), d.getVar('TUNE
 OCI_IMAGE_ENTRYPOINT ?= ""
 OCI_IMAGE_ENTRYPOINT_ARGS ?= ""
 OCI_IMAGE_CMD ?= "/bin/sh"
+
+# With OCI_BASE_IMAGE, the image starts with the base's config, and an empty
+# variable above keeps the base's value. List the fields to clear from the base
+# first: any of cmd entrypoint env labels ports volumes, e.g. "cmd".
+OCI_IMAGE_CLEAR ?= ""
 OCI_IMAGE_WORKINGDIR ?= ""
 OCI_IMAGE_STOPSIGNAL ?= ""
 

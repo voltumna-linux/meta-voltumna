@@ -321,6 +321,9 @@ def extract_modules(gomodcache_path):
     print(f"Scanning GOMODCACHE: {cache_dir}")
 
     for info_file in cache_dir.rglob("*.info"):
+        # Module hosts can end in .info too (go.augendre.info), skip the dirs
+        if not info_file.is_file():
+            continue
         total_info_files += 1
 
         # Extract module path from directory structure

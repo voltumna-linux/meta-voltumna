@@ -14,4 +14,7 @@ CONTAINER_APP_CMD ?= "date"
 CONTAINER_APP ?= ""
 
 OCI_IMAGE_ENTRYPOINT = "${CONTAINER_APP_CMD}"
+# OCI_IMAGE_CMD stays at the class default (/bin/sh), which the entrypoint gets
+# as an argument. Recipes built on this one set OCI_IMAGE_CMD to the app's
+# default arguments, or to "".
 IMAGE_INSTALL:append = " ${CONTAINER_APP}"

@@ -6,7 +6,7 @@ DESCRIPTION = "A tool that facilitates building OCI container images."
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://src/github.com/containers/buildah/LICENSE;md5=e3fc50a88d0a364313df4b21ef20c29e"
 
-BUILDAH_VERSION = "1.43.4"
+BUILDAH_VERSION = "1.47.0-dev"
 
 PV = "${BUILDAH_VERSION}"
 
@@ -25,10 +25,10 @@ GO_INSTALL = "${GO_IMPORT}"
 GO_WORKDIR = "${GO_INSTALL}"
 GOBUILDFLAGS += "-mod vendor"
 
-SRCREV = "c7061d00bae87f95000d550c015bc4d9be0b53af"
+SRCREV = "4a1034295418d8b218be09f7d6345514130325d6"
 
 SRC_URI = " \
-    git://github.com/containers/buildah;branch=release-1.43;name=buildah;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
+    git://github.com/containers/buildah;branch=main;name=buildah;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
     "
 
 DEPENDS = "libdevmapper btrfs-tools gpgme"
@@ -55,7 +55,6 @@ go_do_compile() {
 do_install:append() {
     dest_dir=${D}/${sysconfdir}/containers
     mkdir -p ${dest_dir}
-    install -m 666 ${S}/src/github.com/containers/buildah/docs/samples/registries.conf ${dest_dir}/buildah.registries.conf.sample
     install -m 666 ${S}/src/github.com/containers/buildah/tests/policy.json ${dest_dir}/buildah.policy.json.sample
 }
 

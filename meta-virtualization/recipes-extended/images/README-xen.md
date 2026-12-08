@@ -289,45 +289,42 @@ Memory budget at 4 GB total:
 Runtime tests
 -------------
 
-The pytest suite in tests/test_xen_runtime.py boots xen-image-minimal
-via runqemu and verifies the Xen environment end-to-end:
+Two pytest suites boot Xen end-to-end.
+
+tests/test_xen_guest_bundle.py (TestXenGuestBundleBoot) builds
+xen-image-minimal in your build directory with two bundled guests,
+alpine-xen-guest-bundle in IMAGE_INSTALL and xen-guest-image-minimal
+in BUNDLED_XEN_GUESTS, then boots it with runqemu. The extra settings
+are passed with bitbake -R, so local.conf is not changed, but local.conf
+must already enable Xen (for example, require
+conf/distro/include/xen-host.conf). It checks that each guest's config,
+autostart link and disk are installed, that xendomains starts the
+guests, and that each guest kernel comes up and connects its disk.
+
+  % pytest tests/test_xen_guest_bundle.py -v -m boot \
+        --build-dir /path/to/build --machine qemux86-64
+
+tests/test_xen_runtime.py boots the vxn dom0 shipped in the vcontainer
+SDK rather than a dev build, so it does not depend on local.conf. Build
+the SDK with tests/build-vcontainer-sdk.sh first. KVM is required.
 
   | Test Class | What It Checks |
   |------------|---------------|
-  | TestXenDom0Boot | xl list shows Domain-0, dmesg has Xen messages, memory cap |
-  | TestXenGuestBundleRuntime | Bundled guests visible in xl list, xendomains service |
+  | TestXenDom0Boot | xl list shows Domain-0, dmesg has Xen messages, memory cap, xendomains |
   | TestXenVxnStandalone | vxn binary present, vxn run --rm alpine echo hello |
   | TestXenContainerd | containerd active, ctr pull + vctr run |
+  | TestXenVxnLifecycle | run -d, exec, logs, stop, rm |
+  | TestXenVxnMemres | memres start/status/stop, run in memres |
+  | TestXenVxnImageCache | pull, images, tag, rmi, inspect |
+  | TestXenDockerBackend, TestXenPodmanBackend | docker and podman run through vxn |
+  | TestXenVdkr, TestXenVpdmn | vdkr and vpdmn run on Dom0 |
 
-Build prerequisites (cumulative — each tier adds to the previous):
+  % pytest tests/test_xen_runtime.py -v --vdkr-dir ~/vcontainer-sdk
 
-  # Tier 1: Dom0 boot tests
-  DISTRO_FEATURES:append = " xen systemd"
-  bitbake xen-image-minimal
+  # Skip the network-dependent tests
+  % pytest tests/test_xen_runtime.py -v -m "boot and not network" \
+        --vdkr-dir ~/vcontainer-sdk
 
-  # Tier 2: Guest bundling tests
-  IMAGE_INSTALL:append:pn-xen-image-minimal = " alpine-xen-guest-bundle"
-
-  # Tier 3: vxn/containerd tests
-  DISTRO_FEATURES:append = " virtualization vcontainer vxn"
-  IMAGE_INSTALL:append:pn-xen-image-minimal = " vxn"
-  BBMULTICONFIG = "vruntime-aarch64 vruntime-x86-64"
-
-Running the tests:
-
-  % cd meta-virtualization
-  % pip install pytest pexpect
-
-  # All tests (requires KVM and built image)
-  % pytest tests/test_xen_runtime.py -v --machine qemux86-64
-
-  # Core hypervisor tests only (skip network-dependent vxn/containerd)
-  % pytest tests/test_xen_runtime.py -v -m "boot and not network"
-
-  # With custom timeout or no KVM
-  % pytest tests/test_xen_runtime.py -v --boot-timeout 180 --no-kvm
-
-Tests detect available features inside Dom0 and skip gracefully when
-optional components (vxn, containerd, bundled guests) are not installed.
-The vxn/vctr tests also check Xen free memory and skip if insufficient
-for creating new domains.
+The podman tests boot a second dom0 and skip if the SDK was built
+without it (VXN_DOM0_FLAVORS = "docker podman"). The vxn/vctr tests
+check Xen free memory and skip if there is not enough for a new domain.

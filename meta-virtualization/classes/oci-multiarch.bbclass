@@ -72,17 +72,13 @@ deltask do_packagedata
 
 # Generate mcdepends at parse time
 python __anonymous() {
-    # This class only makes sense on the mcextend variants where MCNAME is
-    # set (recipes typically define OCI_MULTIARCH_RECIPE = "${MCNAME}" and
-    # rely on BBCLASSEXTEND to generate per-image variants). The base recipe
-    # -- parsed before any mcextend runs -- has an empty MCNAME, so
-    # OCI_MULTIARCH_RECIPE resolves to the literal "${MCNAME}" and the rest
-    # of this function has nothing meaningful to do. Skip cleanly so
-    # inheriting recipes don't need their own duplicate guard.
-    if not d.getVar('MCNAME'):
-        raise bb.parse.SkipRecipe("oci-multiarch: requires MCNAME (mcextend variant)")
-
+    # A recipe can name the image directly (container-base-multiarch.bb) or
+    # set OCI_MULTIARCH_RECIPE = "${MCNAME}" and use BBCLASSEXTEND mcextend
+    # variants (container-image-multiarch.bb). The base recipe of the second
+    # kind has no MCNAME, so the value stays "${MCNAME}": skip it.
     recipe = d.getVar('OCI_MULTIARCH_RECIPE')
+    if recipe and '${' in recipe:
+        raise bb.parse.SkipRecipe("oci-multiarch: OCI_MULTIARCH_RECIPE is unresolved (%s)" % recipe)
     platforms = d.getVar('OCI_MULTIARCH_PLATFORMS')
 
     if not recipe:

@@ -454,6 +454,18 @@ Or run 'bitbake ${PN} -c show_upgrade_commands' to see manual options."
         for target in ${GO_MOD_DISCOVERY_LICENSE_TARGETS}; do
             LICENSE_FLAGS="${LICENSE_FLAGS} --build-target ${target}"
         done
+        # Known license texts and variant hashes from other layers, as
+        # OE-core's license finder uses them. BBPATH is colon-separated,
+        # e.g. "/poky/meta-poky:/poky/meta:/poky/meta-virtualization"
+        for lic_dir in ${LICENSE_PATH}; do
+            LICENSE_FLAGS="${LICENSE_FLAGS} --license-dir ${lic_dir}"
+        done
+        bbpath_dirs=$(echo "${BBPATH}" | tr ':' ' ')
+        for dir in ${bbpath_dirs}; do
+            if [ -f "${dir}/files/license-hashes.csv" ]; then
+                LICENSE_FLAGS="${LICENSE_FLAGS} --license-hashes ${dir}/files/license-hashes.csv"
+            fi
+        done
     fi
 
     python3 "${FETCHER_SCRIPT}" \

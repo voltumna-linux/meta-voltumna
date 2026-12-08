@@ -2,25 +2,23 @@
 #
 # SPDX-License-Identifier: MIT
 """
-Xen runtime boot tests - boot xen-image-minimal and verify hypervisor.
+Xen runtime boot tests - boot the SDK's vxn dom0 and verify Xen and vxn.
 
-These tests boot an actual Xen Dom0 image via runqemu, verify the
-hypervisor is functional, check guest bundling, and exercise vxn/containerd.
+These tests boot the vxn dom0 shipped in the vcontainer SDK (vxn-blobs/
+<arch>/xen-dom0-<flavor>.wic, via boot-xen.sh), verify the hypervisor is
+functional, and exercise vxn, containerd/vctr, docker, podman, vdkr and
+vpdmn on it. Build the SDK with tests/build-vcontainer-sdk.sh. KVM is
+required.
 
-The tests automatically build xen-image-minimal with the required
-DISTRO_FEATURES before booting. No local.conf changes needed.
+Guest bundling is tested separately, by booting a dev-build
+xen-image-minimal: see TestXenGuestBundleBoot in test_xen_guest_bundle.py.
 
 Run with:
-    pytest tests/test_xen_runtime.py -v --poky-dir /opt/bruce/poky
+    pytest tests/test_xen_runtime.py -v --vdkr-dir ~/vcontainer-sdk
 
 Skip network-dependent tests:
-    pytest tests/test_xen_runtime.py -v -m "boot and not network"
-
-Custom paths and longer timeout:
-    pytest tests/test_xen_runtime.py -v \
-        --poky-dir /opt/bruce/poky \
-        --build-dir /opt/bruce/poky/build \
-        --boot-timeout 180
+    pytest tests/test_xen_runtime.py -v -m "boot and not network" \
+        --vdkr-dir ~/vcontainer-sdk
 """
 
 import os
@@ -407,27 +405,6 @@ class TestXenDom0Boot:
         )
         assert xen_found, \
             f"No Xen keywords in dmesg output:\n{output}"
-
-
-# ============================================================================
-# TestXenGuestBundleRuntime — Guest autostart verification
-# ============================================================================
-
-@pytest.mark.boot
-class TestXenGuestBundleRuntime:
-    """Verify bundled Xen guests auto-start in Dom0."""
-
-    def test_bundled_guests_visible(self, xen_session):
-        """xl list shows more than just Domain-0 (bundled guests running)."""
-        output = xen_session.run_command('xl list')
-        lines = [l for l in output.splitlines()
-                 if l.strip() and not l.startswith('Name')]
-        if len(lines) <= 1:
-            pytest.skip("No bundled guests detected (only Domain-0 in xl list)")
-        # At least one guest beyond Domain-0
-        guest_count = len(lines) - 1  # subtract Domain-0
-        assert guest_count >= 1, \
-            f"Expected bundled guests, only found Domain-0:\n{output}"
 
     def test_xendomains_service(self, xen_session):
         """xendomains systemd service is active (manages guest autostart)."""

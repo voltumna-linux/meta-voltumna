@@ -219,19 +219,6 @@ def pytest_addoption(parser):
         default=False,
         help="Disable KVM acceleration",
     )
-    parser.addoption(
-        "--fail-stale",
-        action="store_true",
-        default=False,
-        help="Fail if rootfs is stale (OCI containers or bbclass newer than rootfs)",
-    )
-    parser.addoption(
-        "--max-age",
-        action="store",
-        type=float,
-        default=24.0,
-        help="Max rootfs age in hours before warning (default: 24)",
-    )
     # K3s options
     parser.addoption(
         "--k3s-timeout",
@@ -258,12 +245,6 @@ def pytest_addoption(parser):
         action="store_true",
         default=False,
         help="Skip registry tests that require network access to docker.io",
-    )
-    parser.addoption(
-        "--secure-registry",
-        action="store_true",
-        default=False,
-        help="Run secure registry tests (requires openssl, htpasswd)",
     )
     # Container cross-install coverage options
     parser.addoption(
@@ -686,9 +667,6 @@ def pytest_configure(config):
         "markers", "network: marks tests that require network access"
     )
     config.addinivalue_line(
-        "markers", "secure: marks tests that require secure registry mode (TLS/auth)"
-    )
-    config.addinivalue_line(
         "markers", "boot: marks tests that boot a QEMU image (requires built image)"
     )
     config.addinivalue_line(
@@ -702,20 +680,6 @@ def pytest_configure(config):
     )
 
 
-@pytest.fixture
-def skip_secure(request):
-    """Skip if secure registry tests not enabled.
-
-    Use with tests that require secure registry infrastructure:
-    - openssl for certificate generation
-    - htpasswd for authentication setup
-    - CONTAINER_REGISTRY_SECURE=1 baked into script
-
-    Enable with: pytest --secure-registry
-    """
-    if not request.config.getoption("--secure-registry"):
-        pytest.skip("Secure registry tests not enabled (use --secure-registry)")
-    return False
 
 
 # ============================================================================

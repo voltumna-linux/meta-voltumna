@@ -31,10 +31,13 @@ from pathlib import Path
 import pytest
 
 from test_multilayer_oci import (  # noqa: F401
-    build_dir, deploy_dir, machine, meta_virt_dir, poky_dir, run_bitbake,
+    build_dir, deploy_dir, meta_virt_dir, poky_dir, run_bitbake,
 )
 
 TEST_RECIPE = "oci-bundle-test-container"
+# The bundle is built for the machine whose architecture matches the guest
+# the tools run it in (--arch)
+ARCH_MACHINE = {"x86_64": "qemux86-64", "aarch64": "qemuarm64"}
 ROOTLESS_XATTR = "user.rootlesscontainers"
 
 
@@ -620,12 +623,20 @@ class TestRestartPolicy:
 
 
 @pytest.fixture(scope="module")
-def bundle_tar(request, build_dir, machine):
+def bundle_tar(request, build_dir, arch, tmp_path_factory):
     """The test recipe's bundle, built unless --oci-bundle gives one."""
     given = request.config.getoption("--oci-bundle")
     if given:
         return Path(given)
-    result = run_bitbake(build_dir, TEST_RECIPE, timeout=3600)
+    machine = ARCH_MACHINE[arch]
+    # The tests check a bundle without a user namespace. Clear any
+    # mappings local.conf sets for the test recipe.
+    conf = tmp_path_factory.mktemp("bundle") / "bundle-test.conf"
+    conf.write_text(
+        f'OCI_RUNTIME_UID_MAPPINGS:pn-{TEST_RECIPE} = ""\n'
+        f'OCI_RUNTIME_GID_MAPPINGS:pn-{TEST_RECIPE} = ""\n')
+    result = run_bitbake(build_dir, TEST_RECIPE, extra_args=["-R", str(conf)], timeout=3600,
+                         machine=machine)
     if result.returncode != 0:
         pytest.fail(f"Build failed:\nstdout: {result.stdout}\nstderr: {result.stderr}")
     return build_dir / "tmp" / "deploy" / "images" / machine / f"{TEST_RECIPE}-latest-oci-bundle.tar"

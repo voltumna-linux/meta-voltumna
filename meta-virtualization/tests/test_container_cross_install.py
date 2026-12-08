@@ -331,11 +331,13 @@ class TestVdkrRecipes:
         installers = list(sdk_deploy.glob("vcontainer-standalone*.sh"))
         assert len(installers) > 0, f"No SDK installer found in {sdk_deploy}"
 
+    @pytest.mark.slow
     def test_vdkr_initramfs_create(self, build_dir):
         """Test vdkr-initramfs-create builds via multiconfig."""
         result = run_bitbake(build_dir, "mc:vruntime-x86-64:vdkr-initramfs-create")
         assert result.returncode == 0, f"Build failed: {result.stderr}"
 
+    @pytest.mark.slow
     def test_vpdmn_initramfs_create(self, build_dir):
         """Test vpdmn-initramfs-create builds via multiconfig."""
         result = run_bitbake(build_dir, "mc:vruntime-x86-64:vpdmn-initramfs-create")
@@ -358,14 +360,18 @@ class TestMulticonfig:
     @pytest.mark.slow
     def test_multiconfig_build(self, build_dir):
         """Test multiconfig image build."""
-        # Check if multiconfig is enabled
-        local_conf = build_dir / "conf" / "local.conf"
-        if local_conf.exists():
-            content = local_conf.read_text()
-            if "BBMULTICONFIG" not in content:
-                pytest.skip("BBMULTICONFIG not configured")
-        else:
-            pytest.skip("local.conf not found")
+        # BBMULTICONFIG usually comes from the meta-virt-host fragment, not
+        # local.conf text, so check the parsed value
+        poky_dir = build_dir.parent
+        result = subprocess.run(
+            f"bash -c 'cd {poky_dir} && source oe-init-build-env {build_dir} "
+            f">/dev/null 2>&1 && bitbake-getvar --value BBMULTICONFIG'",
+            shell=True, capture_output=True, text=True, timeout=600,
+        )
+        if result.returncode != 0:
+            pytest.fail(f"bitbake-getvar BBMULTICONFIG failed: {result.stderr}")
+        if "vruntime-aarch64" not in result.stdout.split():
+            pytest.skip("vruntime-aarch64 not in BBMULTICONFIG")
 
         # Try to build multiconfig target
         result = run_bitbake(
@@ -518,128 +524,20 @@ class RunqemuSession:
                 self.booted = False
 
 
-@pytest.fixture(scope="module")
-def check_rootfs_freshness(build_dir, machine, request):
-    """
-    Check if the rootfs image is fresh compared to OCI containers and bbclass.
-    Warns if rootfs appears stale.
-    """
-    image = request.config.getoption("--image")
-    fstype = request.config.getoption("--image-fstype")
-
-    deploy_dir = build_dir / "tmp" / "deploy" / "images" / machine
-
-    # Find the rootfs image
-    rootfs_pattern = f"{image}-{machine}.rootfs.{fstype}"
-    rootfs_files = list(deploy_dir.glob(f"{image}-*.rootfs.{fstype}"))
-
-    if not rootfs_files:
-        pytest.skip(f"No rootfs image found: {deploy_dir}/{rootfs_pattern}")
-
-    rootfs = max(rootfs_files, key=lambda p: p.stat().st_mtime)
-    rootfs_mtime = rootfs.stat().st_mtime
-    rootfs_age_hours = (time.time() - rootfs_mtime) / 3600
-
-    # Check OCI container timestamps
-    oci_dirs = list(deploy_dir.glob("*-oci"))
-    stale_containers = []
-    for oci_dir in oci_dirs:
-        if oci_dir.is_dir():
-            oci_mtime = oci_dir.stat().st_mtime
-            if oci_mtime > rootfs_mtime:
-                stale_containers.append(oci_dir.name)
-
-    # Check bbclass timestamp
-    meta_virt = build_dir.parent / "meta-virtualization"
-    bbclass = meta_virt / "classes" / "container-cross-install.bbclass"
-    bbclass_newer = False
-    if bbclass.exists() and bbclass.stat().st_mtime > rootfs_mtime:
-        bbclass_newer = True
-
-    # Get options
-    fail_stale = request.config.getoption("--fail-stale")
-    max_age = request.config.getoption("--max-age")
-
-    # Generate warnings
-    warnings = []
-    is_stale = False
-
-    if stale_containers:
-        warnings.append(f"OCI containers newer than rootfs: {', '.join(stale_containers)}")
-        is_stale = True
-    if bbclass_newer:
-        warnings.append("container-cross-install.bbclass modified after rootfs was built")
-        is_stale = True
-    if rootfs_age_hours > max_age:
-        warnings.append(f"rootfs is {rootfs_age_hours:.1f} hours old (max: {max_age}h)")
-
-    if warnings:
-        warning_msg = (
-            f"\n{'='*60}\n"
-            f"{'ERROR' if (fail_stale and is_stale) else 'WARNING'}: Rootfs may be stale!\n"
-            f"  Image: {rootfs.name}\n"
-            f"  Built: {time.ctime(rootfs_mtime)}\n"
-            f"  Issues:\n"
-        )
-        for w in warnings:
-            warning_msg += f"    - {w}\n"
-        warning_msg += (
-            f"\n  To rebuild:\n"
-            f"    MACHINE={machine} bitbake {image} -C rootfs\n"
-            f"{'='*60}\n"
-        )
-        print(warning_msg)
-
-        if fail_stale and is_stale:
-            pytest.fail("Rootfs is stale. Rebuild with: "
-                       f"MACHINE={machine} bitbake {image} -C rootfs")
-
-    return {
-        'rootfs': rootfs,
-        'age_hours': rootfs_age_hours,
-        'stale_containers': stale_containers,
-        'bbclass_newer': bbclass_newer,
-    }
-
-
-@pytest.fixture(scope="class")
-def runqemu_session(request, poky_dir, build_dir, machine, check_rootfs_freshness):
-    """
-    Fixture that boots an image and provides a session for running commands.
-
-    The session is shared across all tests in the class for efficiency.
-    """
-    if not PEXPECT_AVAILABLE:
-        pytest.skip("pexpect not installed. Run: pip install pexpect")
-
-    image = request.config.getoption("--image")
-    fstype = request.config.getoption("--image-fstype")
-    timeout = request.config.getoption("--boot-timeout")
-    use_kvm = not request.config.getoption("--no-kvm")
-
-    session = RunqemuSession(poky_dir, build_dir, machine, image,
-                             fstype=fstype, use_kvm=use_kvm, timeout=timeout)
-
-    try:
-        session.start()
-        yield session
-    finally:
-        session.stop()
-
-
 def _get_container_profiles(request):
     """Parse --container-profiles option into a list."""
     return [p.strip() for p in request.config.getoption("--container-profiles").split(",")]
 
 
-@pytest.fixture(scope="class", params=["docker", "podman"])
+@pytest.fixture(scope="module", params=["docker", "podman"])
 def profiled_session(request, poky_dir, build_dir, machine):
     """
     Fixture that builds container-image-host with a specific CONTAINER_PROFILE,
     boots it, and provides a session for testing.
 
     Parametrized over profiles from --container-profiles (default: docker,podman).
-    Each profile gets a full build → boot → test cycle.
+    Module scope: each profile is built and booted once, and every boot class
+    runs against that session before the next profile.
     """
     profile = request.param
     profiles = _get_container_profiles(request)
@@ -674,7 +572,7 @@ def profiled_session(request, poky_dir, build_dir, machine):
         session.stop()
 
 
-@pytest.fixture(scope="class")
+@pytest.fixture(scope="module")
 def profiled_containers(profiled_session, build_dir, machine):
     """Detect containers in the booted image for the active profile."""
     image = "container-image-host"
@@ -726,12 +624,14 @@ def _detect_containers_from_rootfs(build_dir, machine, image):
         if result.returncode == 0 and result.stdout.strip():
             try:
                 repos = json.loads(result.stdout)
-                # Docker repositories.json format: {"Repositories": {"name:tag": {"name:tag": "sha256:..."}}}
-                if 'Repositories' in repos:
-                    for name in repos['Repositories'].keys():
-                        # Extract just the name part (before :tag)
-                        container_name = name.split(':')[0] if ':' in name else name
-                        docker_containers.append(container_name)
+                # Docker repositories.json format:
+                #   {"Repositories": {"busybox": {"busybox:1.36": "sha256:...",
+                #                                 "busybox@sha256:...": "sha256:..."}}}
+                # Keep name:tag, skip the digest references.
+                for refs in repos.get('Repositories', {}).values():
+                    for ref in refs:
+                        if '@' not in ref:
+                            docker_containers.append(ref)
             except json.JSONDecodeError:
                 pass
 
@@ -747,12 +647,9 @@ def _detect_containers_from_rootfs(build_dir, machine, image):
                 for img in images:
                     if 'names' in img and img['names']:
                         for name in img['names']:
-                            # Extract container name from full reference
-                            # e.g., "docker.io/library/container-base:latest" -> "container-base"
-                            parts = name.split('/')
-                            last_part = parts[-1] if parts else name
-                            container_name = last_part.split(':')[0] if ':' in last_part else last_part
-                            podman_containers.append(container_name)
+                            # Keep name:tag of the last path element, e.g.
+                            # "docker.io/library/busybox:1.36" -> "busybox:1.36"
+                            podman_containers.append(name.split('/')[-1])
             except json.JSONDecodeError:
                 pass
 
@@ -915,7 +812,7 @@ class TestBundledContainersBoot:
         assert expected, \
             f"No {runtime} containers detected in rootfs (profile={profile})"
 
-        missing = [c for c in expected if c not in output]
+        missing = [c for c in expected if c.split(':')[0] not in output]
         assert not missing, \
             f"Missing {runtime} containers: {missing}\nOutput:\n{output}"
 
@@ -931,9 +828,13 @@ class TestBundledContainersBoot:
         assert expected, \
             f"No {runtime} containers detected in rootfs (profile={profile})"
 
+        # Bundled images keep their own tag (remote bundles such as
+        # busybox:1.36 are not :latest); names without one are :latest.
         container = expected[0]
+        if ':' not in container:
+            container += ':latest'
         output = profiled_session.run_command(
-            f'{runtime} run --rm --entrypoint /bin/echo {container}:latest "CONTAINER_WORKS"',
+            f'{runtime} run --rm --entrypoint /bin/echo {container} "CONTAINER_WORKS"',
             timeout=60
         )
         print(f"{runtime} run output ({profile}):\n{output}")

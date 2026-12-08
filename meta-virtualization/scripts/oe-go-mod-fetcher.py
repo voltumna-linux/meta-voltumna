@@ -2169,7 +2169,20 @@ def _execute(args: argparse.Namespace) -> int:
                     disc_cache = str(CURRENT_GOMODCACHE)
 
             if disc_cache and os.path.isdir(disc_cache):
-                license_db = _resolve_license_db(args.common_license_dir)
+                license_db = _resolve_license_db(args.common_license_dir,
+                                                args.license_dir,
+                                                args.license_hashes)
+                # Licenses from the existing go-mod-licenses.inc, used only
+                # for files the hash database does not identify, so a
+                # hand-corrected Unknown is kept but a database result is
+                # never overridden by an older answer.
+                existing = _load_existing_license_hashes(
+                    output_dir / "go-mod-licenses.inc")
+                for md5, spdx in existing.items():
+                    license_db.setdefault(md5, spdx)
+                if existing:
+                    print(f"  License DB: {len(existing)} hashes from the "
+                          f"existing go-mod-licenses.inc")
                 if license_db:
                     # Filter tier order (most accurate first):
                     #   1. --build-targets: `go list -deps` on the recipe's
@@ -4957,6 +4970,11 @@ def _crunch_license_text(text: str) -> Optional[str]:
         if line:
             lictext.append(line)
 
+    # Only titles, copyright lines or URLs: there is no license text to
+    # compare, and an empty text would match common-licenses/Proprietary
+    if not lictext:
+        return None
+
     m = hashlib.md5()
     try:
         m.update(' '.join(lictext).encode('utf-8'))
@@ -4969,24 +4987,65 @@ def _md5_bytes(data: bytes) -> str:
     return hashlib.md5(data).hexdigest()
 
 
-def _build_license_db_from_dir(common_license_dir: str) -> Dict[str, str]:
-    """Build MD5->SPDX map by scanning a common-licenses directory."""
+def _load_variant_hashes(csv_paths: List[str]) -> Dict[str, str]:
+    """
+    Load license-hashes.csv files, which map the md5 of known variant
+    license texts to a license. OE-core has one next to common-licenses
+    and any layer can add its own as files/license-hashes.csv. A later
+    file overrides an earlier one, as OE-core reads them in BBPATH order.
+
+    Each row is "<md5>,<license>", for example the BSD-3-Clause text of
+    golang.org/x/*: "7998cb338f82d15c0eff93b7004d272a,BSD-3-Clause".
+    The md5 is either the exact or the crunched hash of the text.
+    """
     md5_to_spdx = {}
-    for fn in os.listdir(common_license_dir):
-        path = os.path.join(common_license_dir, fn)
-        if not os.path.isfile(path):
+    for csv_path in csv_paths:
+        if not os.path.isfile(csv_path):
             continue
-        with open(path, 'rb') as f:
-            data = f.read()
-        exact_md5 = _md5_bytes(data)
-        md5_to_spdx[exact_md5] = fn
-        try:
-            text = data.decode('utf-8', errors='surrogateescape')
-        except Exception:
+        with open(csv_path, newline='') as f:
+            for line in f:
+                parts = line.strip().split(',')
+                if len(parts) == 2 and parts[0] and parts[1]:
+                    md5_to_spdx[parts[0]] = parts[1]
+    return md5_to_spdx
+
+
+def _build_license_db_from_dir(common_license_dir: str,
+                               license_dirs: Optional[List[str]] = None,
+                               hash_csvs: Optional[List[str]] = None) -> Dict[str, str]:
+    """
+    Build MD5->SPDX map from the license texts in common-licenses and any
+    extra license directories (LICENSE_PATH), and the variant hashes in
+    the license-hashes.csv next to common-licenses plus any extra ones.
+    As in OE-core, a license text hash wins over a variant hash.
+    """
+    oe_csv = os.path.join(os.path.dirname(os.path.normpath(common_license_dir)),
+                          'license-hashes.csv')
+    csvs = [oe_csv]
+    for csv_path in hash_csvs or []:
+        if os.path.realpath(csv_path) != os.path.realpath(oe_csv):
+            csvs.append(csv_path)
+    md5_to_spdx = _load_variant_hashes(csvs)
+
+    for lic_dir in [common_license_dir] + (license_dirs or []):
+        if not os.path.isdir(lic_dir):
+            print(f"  WARNING: license directory not found: {lic_dir}")
             continue
-        crunched = _crunch_license_text(text)
-        if crunched:
-            md5_to_spdx[crunched] = fn
+        for fn in os.listdir(lic_dir):
+            path = os.path.join(lic_dir, fn)
+            if not os.path.isfile(path):
+                continue
+            with open(path, 'rb') as f:
+                data = f.read()
+            exact_md5 = _md5_bytes(data)
+            md5_to_spdx[exact_md5] = fn
+            try:
+                text = data.decode('utf-8', errors='surrogateescape')
+            except Exception:
+                continue
+            crunched = _crunch_license_text(text)
+            if crunched:
+                md5_to_spdx[crunched] = fn
     return md5_to_spdx
 
 
@@ -5019,18 +5078,20 @@ def _find_common_license_dir() -> Optional[str]:
     return None
 
 
-def _resolve_license_db(common_license_dir: Optional[str]) -> Dict[str, str]:
+def _resolve_license_db(common_license_dir: Optional[str],
+                        license_dirs: Optional[List[str]] = None,
+                        hash_csvs: Optional[List[str]] = None) -> Dict[str, str]:
     """Resolve the license hash database using the priority order."""
     # Option 1: Explicit --common-license-dir
     if common_license_dir and os.path.isdir(common_license_dir):
-        db = _build_license_db_from_dir(common_license_dir)
+        db = _build_license_db_from_dir(common_license_dir, license_dirs, hash_csvs)
         print(f"  License DB: {len(db)} hashes from {common_license_dir}")
         return db
 
     # Option 2: Auto-detect from poky tree
     auto_dir = _find_common_license_dir()
     if auto_dir:
-        db = _build_license_db_from_dir(auto_dir)
+        db = _build_license_db_from_dir(auto_dir, license_dirs, hash_csvs)
         print(f"  License DB: {len(db)} hashes (auto-detected {auto_dir})")
         return db
 
@@ -5044,6 +5105,30 @@ def _resolve_license_db(common_license_dir: Optional[str]) -> Dict[str, str]:
 
     print("  WARNING: No license database found - license scanning will mark all as Unknown")
     return {}
+
+
+def _load_existing_license_hashes(inc_path: Path) -> Dict[str, str]:
+    """
+    Read the md5 -> license of every identified file in an existing
+    go-mod-licenses.inc, so an spdx= value corrected by hand survives
+    regeneration. Entries still marked Unknown are skipped.
+
+    Entry format, one per LIC_FILES_CHKSUM line:
+      file://pkg/mod/<module@version>/<file>;md5=<md5>;spdx=<url-quoted license>
+    e.g.
+      file://pkg/mod/github.com/spf13/cobra@v1.10.2/LICENSE.txt;md5=920b...;spdx=Apache-2.0
+    """
+    import urllib.parse
+
+    md5_to_spdx = {}
+    if not inc_path.is_file():
+        return md5_to_spdx
+    entry_re = re.compile(r'file://\S*;md5=([0-9a-f]{32});spdx=([^\s;]+)')
+    for md5, spdx in entry_re.findall(inc_path.read_text()):
+        spdx = urllib.parse.unquote_plus(spdx)
+        if spdx != 'Unknown':
+            md5_to_spdx[md5] = spdx
+    return md5_to_spdx
 
 
 def _is_license_file(filename: str) -> bool:
@@ -5095,8 +5180,9 @@ def _scan_licenses_from_zip(zip_path: str, license_db: Dict[str, str]
                 basename = os.path.basename(rel_path)
                 if not _is_license_file(basename):
                     continue
-                # Only scan top-level license files (not in subdirectories)
-                # to match OE-core's first_only=True behavior
+                # Only scan top-level license files (not in subdirectories).
+                # Keep all of them: a module can have several, for example
+                # LICENSE.BSD and LICENSE.MPL-2.0
                 if '/' in rel_path:
                     continue
 
@@ -5317,7 +5403,7 @@ def _get_mvs_selected_modules(source_dir: Optional[Path] = None,
 def scan_module_licenses(modules: List[Dict], discovery_cache: str,
                          license_db: Dict[str, str],
                          selected_set: Optional[Set[str]] = None
-                         ) -> Dict[str, Tuple[str, str, str]]:
+                         ) -> Dict[str, List[Tuple[str, str, str]]]:
     """
     Scan all modules for licenses using their discovery cache zips.
 
@@ -5325,8 +5411,8 @@ def scan_module_licenses(modules: List[Dict], discovery_cache: str,
     not in that set are skipped (they appear in go.sum but are not MVS-
     selected, so they will not be unpacked at build time).
 
-    Returns dict mapping "module_path@version" to (spdx_name, license_file, md5).
-    Only the first license file per module (matching OE-core behavior).
+    Returns dict mapping "module_path@version" to a list of
+    (spdx_name, license_file, md5), one per top-level license file.
     """
     results = {}
     scanned = 0
@@ -5353,16 +5439,12 @@ def scan_module_licenses(modules: List[Dict], discovery_cache: str,
 
         licenses = _scan_licenses_from_zip(zip_path, license_db)
         if licenses:
-            # Take first match (sorted by path for determinism)
-            licenses.sort(key=lambda x: x[1])
-            spdx, rel_path, md5 = licenses[0]
-            results[key] = (spdx, rel_path, md5)
-            if spdx == 'Unknown':
-                unknown += 1
+            results[key] = sorted(licenses, key=lambda x: x[1])
+            unknown += sum(1 for spdx, _, _ in licenses if spdx == 'Unknown')
         scanned += 1
 
     msg = (f"\n  License scan: {len(results)} modules with licenses, "
-           f"{no_zip} missing zips, {unknown} unknown")
+           f"{no_zip} missing zips, {unknown} unknown license files")
     if selected_set is not None:
         msg += f", {skipped_unselected} skipped (not in selected set)"
     print(msg)
@@ -5375,8 +5457,13 @@ def _fold_uri(uri: str) -> str:
 
 
 def _tidy_licenses(licenses: Set[str]) -> List[str]:
-    """Sort and deduplicate license names."""
-    return sorted(licenses - {'Unknown'}, key=str.casefold)
+    """
+    Sort and deduplicate license names. A hand-corrected expression with
+    OR, such as "Apache-2.0 OR MIT", is parenthesised so it stays a choice
+    when joined with AND.
+    """
+    return sorted((f"({lic})" if ' OR ' in lic else lic
+                   for lic in licenses - {'Unknown'}), key=str.casefold)
 
 
 def _encode_go_module_path(module_path: str) -> str:
@@ -5398,13 +5485,15 @@ def _encode_go_module_path(module_path: str) -> str:
                    for c in module_path)
 
 
-def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, str, str]]) -> Path:
+def write_license_inc(output_dir: Path,
+                      license_results: Dict[str, List[Tuple[str, str, str]]]) -> Path:
     """
     Write go-mod-licenses.inc with LICENSE and LIC_FILES_CHKSUM.
 
     Args:
         output_dir: Recipe directory for output
-        license_results: Dict mapping "module@version" to (spdx, file, md5)
+        license_results: Dict mapping "module@version" to a list of
+                         (spdx, file, md5), one per license file
 
     Returns:
         Path to generated file
@@ -5414,8 +5503,7 @@ def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, st
     licenses = set()
     lic_entries = []
 
-    for mod_ver, (spdx, lic_file, md5) in license_results.items():
-        licenses.add(spdx)
+    for mod_ver, mod_licenses in license_results.items():
         # Encode the module-path portion of mod_ver — bitbake unpacks Go
         # modules using Go's filesystem-safe encoding (uppercase → !lower).
         # Version (after @) is left unchanged.
@@ -5424,10 +5512,12 @@ def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, st
             encoded_mod_ver = f"{_encode_go_module_path(mpath)}@{mver}"
         else:
             encoded_mod_ver = _encode_go_module_path(mod_ver)
-        # Build path matching OE-core format: pkg/mod/<module@version>/<file>
-        lic_path = f"pkg/mod/{encoded_mod_ver}/{lic_file}"
-        encoded_spdx = urllib.parse.quote_plus(spdx)
-        lic_entries.append(f"file://{lic_path};md5={md5};spdx={encoded_spdx}")
+        for spdx, lic_file, md5 in mod_licenses:
+            licenses.add(spdx)
+            # Build path matching OE-core format: pkg/mod/<module@version>/<file>
+            lic_path = f"pkg/mod/{encoded_mod_ver}/{lic_file}"
+            encoded_spdx = urllib.parse.quote_plus(spdx)
+            lic_entries.append(f"file://{lic_path};md5={md5};spdx={encoded_spdx}")
 
     tidy = _tidy_licenses(licenses)
 
@@ -5435,7 +5525,8 @@ def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, st
     with open(inc_path, 'w') as f:
         f.write(f"# Generated by oe-go-mod-fetcher.py v{VERSION}\n")
         f.write("#\n")
-        f.write("# Do not modify by hand. Regenerate with:\n")
+        f.write("# Do not modify by hand, except to replace spdx=Unknown with the\n")
+        f.write("# license of that file, which is kept when regenerating with:\n")
         f.write("#   bitbake <recipe> -c discover_and_generate\n\n")
         if tidy:
             # SPDX-2 style: `AND` between identifiers, plus a leading `AND`
@@ -5450,11 +5541,12 @@ def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, st
             f.write(f'    {entry} \\\n')
         f.write('"\n')
 
-    unknown_count = sum(1 for s, _, _ in license_results.values() if s == 'Unknown')
+    unknown_count = sum(1 for mod_licenses in license_results.values()
+                        for s, _, _ in mod_licenses if s == 'Unknown')
     print(f"\n  Wrote {inc_path}")
     print(f"  Licenses: {', '.join(tidy) if tidy else 'none'}")
     if unknown_count:
-        print(f"  WARNING: {unknown_count} modules with Unknown license")
+        print(f"  WARNING: {unknown_count} license files with Unknown license")
 
     return inc_path
 
@@ -5497,6 +5589,9 @@ License Scanning:
   1. --common-license-dir <path> (explicit)
   2. Auto-detect from poky tree (walk up from script location)
   3. Bundled data/license-hashes.csv (offline fallback)
+  With 1 and 2, the variant hashes in license-hashes.csv next to the
+  common-licenses directory (OE-core's meta/files) are used as well,
+  plus any --license-dir (LICENSE_PATH) and --license-hashes files.
 
 Examples:
   # Normal regeneration (fast, uses caches)
@@ -5692,6 +5787,21 @@ Examples:
     parser.add_argument(
         "--common-license-dir",
         help="Path to OE-core common-licenses directory (auto-detected if not specified)"
+    )
+
+    parser.add_argument(
+        "--license-dir",
+        action="append",
+        default=[],
+        help="Extra directory of license texts, as in LICENSE_PATH (repeatable)"
+    )
+
+    parser.add_argument(
+        "--license-hashes",
+        action="append",
+        default=[],
+        help="Extra license-hashes.csv of known variant texts, such as a "
+             "layer's files/license-hashes.csv (repeatable, later wins)"
     )
 
     parser.add_argument(

@@ -118,11 +118,14 @@ QB_XEN_CMDLINE_EXTRA = "dom0_mem=512M"
 QB_DEFAULT_KERNEL ?= "none"
 QB_DEFAULT_FSTYPE ?= "wic"
 QB_DEFAULT_FSTYPE:qemux86-64 = "wic"
+# qemuarm64 loads Xen and the dom0 kernel directly and boots the ext4 rootfs.
+QB_DEFAULT_FSTYPE:qemuarm64 = "ext4"
+IMAGE_FSTYPES:append:qemuarm64 = " ext4"
 QB_FSINFO ?= "wic:kernel-in-fs"
 QB_SERIAL_OPT = "-serial mon:stdio"
 # qemux86-64 machine does not include 'wic' in IMAGE_FSTYPES, which is needed
 # to boot this image, so add it here:
-IMAGE_FSTYPES:qemux86-64 += "wic"
+IMAGE_FSTYPES:append:qemux86-64 = " wic"
 do_image_wic[depends] += "xen:do_deploy"
 do_image_wic[depends] += "${@'ovmf:do_deploy grub-efi:do_deploy' if d.getVar('XEN_BOOT_MODE') == 'efi' else ''}"
 # Networking: the qemuboot.bbclass default virtio network device works ok

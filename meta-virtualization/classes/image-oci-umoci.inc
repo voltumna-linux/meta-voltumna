@@ -471,6 +471,22 @@ oci_restore_setuid_before_repack() {
     rm -f "$plist"
 }
 
+# Merge a rootfs into the bundle rootfs, so that umoci repack only sees what
+# really changed. Files are compared by content (--checksum), since the same
+# file has a different mtime in the base and in this image. rsync doesn't set
+# times (--no-times), so files that match keep the base's mtime; then everything
+# rsync wrote (newer than the marker) gets REPRODUCIBLE_TIMESTAMP_ROOTFS.
+oci_merge_rootfs() {
+    local src="$1"
+    local dst="$2"
+    local marker="${WORKDIR}/oci-merge-marker-$$"
+
+    touch "$marker"
+    rsync -a --checksum --no-times --no-owner --no-group "$src/" "$dst/"
+    find "$dst" -newer "$marker" -exec touch -h -d "@${REPRODUCIBLE_TIMESTAMP_ROOTFS}" {} +
+    rm -f "$marker"
+}
+
 # Replace what umoci generated for an unprivileged user on the build host with
 # the runtime configuration the recipe describes.
 def oci_configure_bundle(path, runtime):
@@ -689,8 +705,7 @@ IMAGE_CMD:oci() {
 
                 if [ -d "$oci_preinstall_rootfs" ]; then
                     bbnote "OCI: Copying pre-installed packages from $oci_preinstall_rootfs"
-                    # Use rsync to merge into bundle rootfs (handles symlinks properly), use content, not size+date to deduplicate, SOURCE_DATE_EPOCH breaks mtime.
-                    rsync -a --checksum --no-times --no-owner --no-group "$oci_preinstall_rootfs/" "$image_bundle_name/rootfs/"
+                    oci_merge_rootfs "$oci_preinstall_rootfs" "$image_bundle_name/rootfs"
 
                     # Create usrmerge symlinks in the first packages layer.
                     # Normally done by ROOTFS_PREPROCESS_COMMAND in do_rootfs,
@@ -804,8 +819,8 @@ IMAGE_CMD:oci() {
                     rm -rf "$dst"
                 fi
             done
-            bbdebug 1 "OCI: rsync -a --no-owner --no-group ${IMAGE_ROOTFS}/ $image_bundle_name/rootfs/"
-            rsync -a --no-owner --no-group ${IMAGE_ROOTFS}/ $image_bundle_name/rootfs/
+            bbdebug 1 "OCI: merging ${IMAGE_ROOTFS} into $image_bundle_name/rootfs"
+            oci_merge_rootfs "${IMAGE_ROOTFS}" "$image_bundle_name/rootfs"
         else
             bbdebug 1 "OCI: cp -r ${IMAGE_ROOTFS}/* $image_bundle_name/rootfs/"
             cp -r -a --no-preserve=ownership ${IMAGE_ROOTFS}/* $image_bundle_name/rootfs
@@ -828,6 +843,22 @@ IMAGE_CMD:oci() {
     fi
 
     bbdebug 1 "OCI: configuring image"
+    # Clear fields inherited from OCI_BASE_IMAGE before this image's values are
+    # written. Entries are field names, e.g. "cmd entrypoint env".
+    for oci_clear_field in ${OCI_IMAGE_CLEAR}; do
+	case "$oci_clear_field" in
+	    cmd|entrypoint|env|labels)
+		oci_clear_key="config.$oci_clear_field" ;;
+	    ports)
+		oci_clear_key="config.exposedports" ;;
+	    volumes)
+		oci_clear_key="config.volume" ;;
+	    *)
+		bbfatal "OCI: unknown field '$oci_clear_field' in OCI_IMAGE_CLEAR, use one or more of: cmd entrypoint env labels ports volumes" ;;
+	esac
+	bbdebug 1 "OCI: umoci config --image $image_name:${OCI_IMAGE_TAG} --clear=$oci_clear_key"
+	umoci config --image $image_name:${OCI_IMAGE_TAG} --clear=$oci_clear_key
+    done
     if [ -n "${OCI_IMAGE_LABELS}" ]; then
 	for l in ${OCI_IMAGE_LABELS}; do
 	    bbdebug 1 "OCI: umoci config --image $image_name:${OCI_IMAGE_TAG} --config.label \"$l\""

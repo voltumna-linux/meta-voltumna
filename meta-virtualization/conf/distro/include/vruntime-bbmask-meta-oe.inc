@@ -31,22 +31,19 @@ BBMASK += "meta-networking/recipes-(?!filter|support)"
 
 # ---------------------------------------------------------------------------
 # Entire layers with 0 recipes in the dependency graph.
-# Clear BBFILE_COLLECTIONS entries for fully-masked layers so BitBake
-# does not warn about zero files matching BBFILE_PATTERN.
 # The layers remain in bblayers.conf (shared with main build) but
 # contribute no recipes to vruntime/vcontainer multiconfigs.
 # ---------------------------------------------------------------------------
 BBMASK += "meta-filesystems/"
 BBMASK += "meta-python/"
 BBMASK += "meta-webserver/"
-# Warning suppression for these fully-masked layers is in meta-virt-host.conf
-# (BBFILE_PATTERN_IGNORE_EMPTY) because BitBake checks the base datastore,
-# not per-multiconfig datastores.
 
 # ---------------------------------------------------------------------------
 # Orphaned bbappends in other layers (base recipes masked above)
 # ---------------------------------------------------------------------------
 # meta-openstack bbappend for meta-oe postgresql (recipes-dbs masked)
 BBMASK += "meta-openstack/recipes-dbs/postgresql/"
-# meta-oe dynamic-layers bbappend for meta-networking packagegroup (recipes-core masked)
-BBMASK += "meta-oe/dynamic-layers/networking-layer/recipes-core/"
+# meta-oe dynamic-recipes bbappend for meta-networking packagegroup (recipes-core masked)
+BBMASK += "meta-oe/dynamic-recipes/meta-oe-networking/recipes-core/"
+# meta-oe dynamic-recipes bbappend for meta-python packagegroup (recipes-core masked)
+BBMASK += "meta-oe/dynamic-recipes/meta-oe-python/recipes-core/packagegroups/"

@@ -302,16 +302,16 @@ class TestOCIMultiarchClassUpdated:
 
 
 class TestMetaVirtHostConf:
-    """Test meta-virt-host.conf includes container multiconfigs."""
+    """Test the meta-virt-host fragment includes container multiconfigs."""
 
     def test_bbmulticonfig_has_container_mcs(self, meta_virt_dir):
-        content = (meta_virt_dir / "conf" / "distro" / "include" / "meta-virt-host.conf").read_text()
+        content = (meta_virt_dir / "conf" / "fragments" / "meta-virt-host.conf").read_text()
         assert "container-aarch64" in content
         assert "container-x86-64" in content
 
     def test_bbmulticonfig_still_has_vruntime(self, meta_virt_dir):
         """Existing vruntime MCs must not be removed."""
-        content = (meta_virt_dir / "conf" / "distro" / "include" / "meta-virt-host.conf").read_text()
+        content = (meta_virt_dir / "conf" / "fragments" / "meta-virt-host.conf").read_text()
         assert "vruntime-aarch64" in content
         assert "vruntime-x86-64" in content
 
@@ -418,6 +418,9 @@ class TestCrossFileConsistency:
 # Tier 3: Build output verification (requires bitbake)
 # =============================================================================
 
+IMAGE_INDEX_TYPE = "application/vnd.oci.image.index.v1+json"
+
+
 @pytest.mark.slow
 class TestMultiArchBuildOutput:
     """Verify OCI output from bitbake container-base-multiarch.
@@ -442,6 +445,25 @@ class TestMultiArchBuildOutput:
                         return d
         pytest.skip("Multi-arch OCI output not found — run: bitbake container-base-multiarch")
 
+    @pytest.fixture(scope="class")
+    def platform_index(self, multiarch_output):
+        """The image index that lists the per-platform manifests.
+
+        oci-multiarch writes a nested layout: index.json has one entry, an
+        image index blob, and that blob lists the platform manifests.
+        """
+        index = json.loads((multiarch_output / "index.json").read_text())
+        entries = index.get("manifests", [])
+        if len(entries) == 1 and entries[0].get("mediaType") == IMAGE_INDEX_TYPE:
+            blob = multiarch_output / "blobs" / "sha256" / entries[0]["digest"][len("sha256:"):]
+            return json.loads(blob.read_text())
+        return index
+
+    def all_descriptors(self, multiarch_output, platform_index):
+        """Descriptors from index.json and from the platform index."""
+        index = json.loads((multiarch_output / "index.json").read_text())
+        return index.get("manifests", []) + platform_index.get("manifests", [])
+
     def test_index_json_exists(self, multiarch_output):
         assert (multiarch_output / "index.json").exists()
 
@@ -453,44 +475,40 @@ class TestMultiArchBuildOutput:
     def test_blobs_directory_exists(self, multiarch_output):
         assert (multiarch_output / "blobs" / "sha256").is_dir()
 
-    def test_index_is_oci_image_index(self, multiarch_output):
+    def test_index_is_oci_image_index(self, multiarch_output, platform_index):
         index = json.loads((multiarch_output / "index.json").read_text())
         assert index.get("schemaVersion") == 2
-        assert index.get("mediaType") == "application/vnd.oci.image.index.v1+json"
+        assert platform_index.get("schemaVersion") == 2
+        assert platform_index.get("mediaType") == IMAGE_INDEX_TYPE
 
-    def test_has_arm64_platform(self, multiarch_output):
-        index = json.loads((multiarch_output / "index.json").read_text())
+    def test_has_arm64_platform(self, platform_index):
         platforms = [m.get("platform", {}).get("architecture")
-                     for m in index.get("manifests", [])]
+                     for m in platform_index.get("manifests", [])]
         assert "arm64" in platforms, f"arm64 not in platforms: {platforms}"
 
-    def test_has_amd64_platform(self, multiarch_output):
-        index = json.loads((multiarch_output / "index.json").read_text())
+    def test_has_amd64_platform(self, platform_index):
         platforms = [m.get("platform", {}).get("architecture")
-                     for m in index.get("manifests", [])]
+                     for m in platform_index.get("manifests", [])]
         assert "amd64" in platforms, f"amd64 not in platforms: {platforms}"
 
-    def test_all_manifests_have_os_linux(self, multiarch_output):
-        index = json.loads((multiarch_output / "index.json").read_text())
-        for m in index.get("manifests", []):
+    def test_all_manifests_have_os_linux(self, platform_index):
+        for m in platform_index.get("manifests", []):
             assert m.get("platform", {}).get("os") == "linux"
 
-    def test_manifest_blobs_exist(self, multiarch_output):
-        """Every manifest digest must have a matching blob."""
-        index = json.loads((multiarch_output / "index.json").read_text())
+    def test_manifest_blobs_exist(self, multiarch_output, platform_index):
+        """Every index and manifest digest must have a matching blob."""
         blobs_dir = multiarch_output / "blobs" / "sha256"
-        for m in index.get("manifests", []):
+        for m in self.all_descriptors(multiarch_output, platform_index):
             digest = m["digest"]
             assert digest.startswith("sha256:")
             blob_hash = digest[len("sha256:"):]
             assert (blobs_dir / blob_hash).exists(), \
                 f"Missing blob for manifest: {digest}"
 
-    def test_manifest_sizes_match(self, multiarch_output):
-        """Manifest size in index must match actual blob size."""
-        index = json.loads((multiarch_output / "index.json").read_text())
+    def test_manifest_sizes_match(self, multiarch_output, platform_index):
+        """Descriptor sizes must match the actual blob sizes."""
         blobs_dir = multiarch_output / "blobs" / "sha256"
-        for m in index.get("manifests", []):
+        for m in self.all_descriptors(multiarch_output, platform_index):
             blob_hash = m["digest"][len("sha256:"):]
             blob_path = blobs_dir / blob_hash
             if blob_path.exists():
@@ -498,11 +516,10 @@ class TestMultiArchBuildOutput:
                 assert actual_size == m["size"], \
                     f"Size mismatch for {m['digest']}: index={m['size']} actual={actual_size}"
 
-    def test_each_manifest_is_valid_json(self, multiarch_output):
-        """Each manifest blob must be valid JSON with expected OCI fields."""
-        index = json.loads((multiarch_output / "index.json").read_text())
+    def test_each_manifest_is_valid_json(self, multiarch_output, platform_index):
+        """Each platform manifest blob must be an OCI image manifest."""
         blobs_dir = multiarch_output / "blobs" / "sha256"
-        for m in index.get("manifests", []):
+        for m in platform_index.get("manifests", []):
             blob_hash = m["digest"][len("sha256:"):]
             blob_path = blobs_dir / blob_hash
             if blob_path.exists():
