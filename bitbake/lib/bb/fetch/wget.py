@@ -481,7 +481,10 @@ class Wget(FetchMethod):
 
                 try:
                     import netrc
-                    auth_data = netrc.netrc().authenticators(urllib.parse.urlparse(uri).hostname)
+                    # Explicit path: skip the owner check, which fails under
+                    # pseudo where getuid() is 0
+                    netrc_path = os.path.join(os.path.expanduser("~"), ".netrc")
+                    auth_data = netrc.netrc(netrc_path).authenticators(urllib.parse.urlparse(uri).hostname)
                     if auth_data:
                         login, _, password = auth_data
                         add_basic_auth("%s:%s" % (login, password), r)
@@ -686,7 +689,7 @@ class Wget(FetchMethod):
     def _init_regexes(self, package, ud, d):
         """
         Match as many patterns as possible such as:
-                gnome-common-2.20.0.tar.gz (most common format)
+                gnome-common-2.21.0.tar.gz (most common format)
                 gtk+-2.90.1.tar.gz
                 xf86-input-synaptics-12.6.9.tar.gz
                 dri2proto-2.3.tar.gz
