@@ -14,16 +14,15 @@ BitBake build tools.
 
 import os, re
 import logging
-import urllib.request, urllib.parse, urllib.error
+import urllib.parse
 if 'git' not in urllib.parse.uses_netloc:
     urllib.parse.uses_netloc.append('git')
-import operator
 import collections
 import dataclasses
 import subprocess
 import pickle
-import errno
 import shlex
+import shutil
 import weakref
 import bb.utils
 import bb.checksum
@@ -1599,7 +1598,12 @@ class FetchMethod(object):
                 except ValueError as exc:
                     bb.fatal("Invalid value for 'dos' parameter for %s: %s" %
                              (file, urldata.parm.get('dos')))
-                cmd = ['unzip', '-q', '-o']
+                # Prefer libarchive's bsdunzip, fall back to unzip
+                if shutil.which("bsdunzip"):
+                    cmd = ["bsdunzip"]
+                else:
+                    cmd = ["unzip"]
+                cmd += ['-q', '-o']
                 if dos:
                     cmd.append('-a')
                 cmd.append(file)
