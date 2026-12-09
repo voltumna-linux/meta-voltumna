@@ -162,7 +162,7 @@ toolchain_shared_env_script () {
 	echo 'export KCFLAGS="--sysroot=$SDKTARGETSYSROOT"' >> $script
 	echo 'export OECORE_DISTRO_VERSION="${DISTRO_VERSION}"' >> $script
 	echo 'export OECORE_SDK_VERSION="${SDK_VERSION}"' >> $script
-	echo 'export ARCH=${ARCH}' >> $script
+	echo 'export ARCH=${@oe.kernel.map_kernel_arch(d)}' >> $script
 	echo 'export CROSS_COMPILE=${TARGET_PREFIX}' >> $script
 	echo 'export OECORE_TUNE_CCARGS="${TUNE_CCARGS}"' >> $script
 	echo 'export RUST_TARGET_PATH="$SDKTARGETSYSROOT"'${libdir}/rustlib/${TARGET_PREFIX}gnu >> $script

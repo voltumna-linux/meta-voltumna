@@ -61,7 +61,7 @@ install_environment_setup_sh() {
 	export CPPFLAGS="${target_cppflags}"
 	export OECORE_DISTRO_VERSION="${DISTRO_VERSION}"
 	export OECORE_SDK_VERSION="${SDK_VERSION}"
-	export ARCH=${ARCH}
+	export ARCH=${@oe.kernel.map_kernel_arch(d)}
 	export CROSS_COMPILE=${TARGET_PREFIX}
 	export OECORE_TUNE_CCARGS="${TUNE_CCARGS}"
 	__EOF__

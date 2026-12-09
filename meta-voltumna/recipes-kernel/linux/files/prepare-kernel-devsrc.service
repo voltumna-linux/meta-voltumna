@@ -4,7 +4,7 @@ Requires=local-fs.target
 ConditionPathExists=!/usr/src/kernel/scripts/mod/modpost
 
 [Service]
-ExecStart=make -C /usr/src/kernel prepare scripts tools
+ExecStart=make -C /usr/src/kernel prepare scripts
 Type=oneshot
 RemainAfterExit=yes
 Nice=10
