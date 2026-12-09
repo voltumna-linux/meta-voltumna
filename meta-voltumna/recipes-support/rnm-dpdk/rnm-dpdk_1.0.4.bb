@@ -15,6 +15,14 @@ SRC_URI = " \
 
 SRC_URI[sha256sum] = "502b20499d1a1abf12360d418c09195d5bd0d8eee639855a364b1b5bb87b128a"
 
+# The tag list is only exposed as JSON by the GitLab API (the web UI needs a
+# login), which the standard check cannot read: scrape the whole response
+# through upstream-page-check. The closing quote of the regex keeps suffixed
+# tags like 1.0.4a out of the comparison.
+inherit upstream-page-check
+UPSTREAM_CHECK_URI = "https://gitlab.elettra.eu/api/v4/projects/cs%2Fdrv%2Fmods%2Frnm-dpdk/repository/tags"
+UPSTREAM_CHECK_REGEX = '"name":"(?P<pver>\d+(\.\d+)+)"'
+
 EXTRA_OEMAKE:append = " \
 	RTE_SDK=${STAGING_DIR_TARGET}/usr/share/dpdk \
 	EXTRA_LDFLAGS="-L${STAGING_LIBDIR} --hash-style=gnu -fuse-ld=bfd" \

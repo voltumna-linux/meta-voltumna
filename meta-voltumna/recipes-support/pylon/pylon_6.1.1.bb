@@ -6,9 +6,11 @@ LIC_FILES_CHKSUM = "file://share/pylon/licenses/License.html;md5=b966523debb4b5d
 # Basler serves its download pages through a JavaScript application which
 # cannot be scraped from a build (the tarball is mirrored on the intranet
 # anyway), so track this one by hand and bump PV/BUILDNUMBER together with the
-# tarball and its checksum. Set RECIPE_UPSTREAM_VERSION (and CHECK_DATE, e.g.
-# "Nov 27, 2026") to record what the last manual check found.
+# tarball and its checksum. UPSTREAM_VERSION_UNKNOWN tells devtool that no
+# upstream version can be determined automatically, so 'devtool
+# check-upgrade-status' reports the recipe as unknown rather than broken.
 RECIPE_NO_UPDATE_REASON = "Basler's pylon downloads are only listed in a JavaScript page, see the HOMEPAGE and check manually"
+UPSTREAM_VERSION_UNKNOWN = "1"
 
 BUILDNUMBER = "19861"
 SRC_URI = " \
