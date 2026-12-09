@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 inherit rust cargo cargo-update-recipe-crates pkgconfig
 
 SRC_URI = "git://gitlab.com/theorozier/rstango.git;protocol=https;branch=main"
-SRCREV = "8ea22253680205a460618615b561da73cd6adcba"
+SRCREV = "d43357f634760fd0625287414b50126ec1d18ba6"
 
 # Upstream tags mix several packages (v*, tgtop-*, omniorb-*): report new commits on main
 UPSTREAM_CHECK_COMMITS = "1"
