@@ -16,7 +16,7 @@ DEPENDS += "bison-native \
             xz \
             "
 
-RDEPENDS:${PN} += "bash python3 python3-core python3-setuptools xz"
+RDEPENDS:${PN} += "bash python3 python3-core python3-pyelftools python3-setuptools xz"
 RDEPENDS:${PN}-ptest = "kernel-devsrc packagegroup-core-buildessential cmake bash python3 python3-netaddr python3-pyroute2"
 
 SRC_URI = "gitsm://github.com/iovisor/bcc;branch=master;protocol=https;lfs=0;tag=v${PV} \
@@ -26,6 +26,10 @@ SRC_URI = "gitsm://github.com/iovisor/bcc;branch=master;protocol=https;lfs=0;tag
            file://0001-src-cc-Fix-MCContext-constructor-for-LLVM-23.patch \
            file://run-ptest \
            file://ptest_wrapper.sh \
+           file://0002-tests-cc-bind-UDP-socket-before-sockmap-sockhash-upd.patch \
+           file://0003-cc-bpf_module_rw_engine-find-the-leaf-type-by-size.patch \
+           file://0004-cc-bcc_proc-Recognize-RISC-V-ld.so.cache-ABI-flags.patch \
+           file://0005-tests-Enable-Folly-SDT-probes-on-RISC-V.patch \
            "
 
 SRCREV = "306a2819f73d9525430693e6399d58caf6e12b3b"
@@ -73,18 +77,22 @@ do_install_ptest() {
     install -d ${D}/opt
     install ${B}/tests/cc/test_libbcc_no_libbpf ${B}/tests/cc/libusdt_test_lib.so ${D}${PTEST_PATH}/tests/cc
     cp -rf ${S}/tests/python ${D}${PTEST_PATH}/tests/python
+    # run-ptest configures tests/python as a top-level CMake project, but upstream
+    # only uses it as a subdirectory so it has no cmake_minimum_required(), which
+    # CMake 4.x rejects.
+    sed -i '1i cmake_minimum_required(VERSION 3.5)' ${D}${PTEST_PATH}/tests/python/CMakeLists.txt
     install ${UNPACKDIR}/ptest_wrapper.sh ${D}${PTEST_PATH}/tests
     install ${S}/examples/networking/simulation.py ${D}${PTEST_PATH}/tests/python
     find ${S}/tools/ -type f -name "*.py" -exec \
     sed -i \
     -e 's@^#! */usr/bin/env python$@#!/usr/bin/env python3@' \
     -e 's@^#! */usr/bin/python.*@#!/usr/bin/env python3@' {} +
-    cp -rf ${S}/tools/ ${D}${PTEST_PATH}/../../tools/
+    # The python tests look for the tools at ../../tools relative to tests/python
+    cp -rf ${S}/tools/ ${D}${PTEST_PATH}/tools/
 }
 
 FILES:${PN} += "${PYTHON_SITEPACKAGES_DIR}"
 FILES:${PN}-ptest += "${libdir}/libbcc.so"
-FILES:${PN}-ptest += "${libdir}/tools/"
 FILES:${PN}-ptest += "/opt/"
 FILES:${PN}-doc += "${datadir}/${PN}/man"
 
