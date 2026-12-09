@@ -4,9 +4,9 @@ LICENSE = "CLOSED"
 
 VERSION="2.51.01"
 SRC_URI = " \
-    file://eSDK_2_51_01_eCap_2_11_02_Ubuntu_20_04_5_15_0_x64.zip \
+    https://www.elettra.eu/images/Documents/Voltumna/intranet/predownloaded-tarballs/eSDK_2_51_01_eCap_2_11_02_Ubuntu_20_04_5_15_0_x64.zip \
 	"
-SRC_URI[sha256sum] = "i3de6aef3bc294d67a4f7641126bb13e68f2b8444c63e9351fa7374ff0ea23b66"
+SRC_URI[sha256sum] = "3de6aef3bc294d67a4f7641126bb13e68f2b8444c63e9351fa7374ff0ea23b66"
 
 COMPATIBLE_HOST = "x86_64.*-linux"
 
