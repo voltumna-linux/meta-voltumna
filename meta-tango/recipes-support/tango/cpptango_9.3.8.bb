@@ -8,7 +8,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=6c9432eab6a070a936cf9da6191d6db6"
 DEPENDS += "omniorb-native omniorb tango-idl cppzmq libjpeg-turbo"
 RDEPENDS_${PN} += "omniorb"
 
-SRCREV = "29df0972ac8fbaf0158bda727100dba0916a190c"
+SRCREV = "44d402efe57edec730bcba75cdca46afb2836323"
 SRC_URI = "git://gitlab.com/tango-controls/cppTango.git;protocol=https;branch=9.3-backports \
 	file://disable-mmx.patch \
 	file://fix_wrong_comment.patch \
