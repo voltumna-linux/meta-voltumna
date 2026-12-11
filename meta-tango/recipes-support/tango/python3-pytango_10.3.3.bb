@@ -12,7 +12,7 @@ DEPENDS += "\
 	${PYTHON_PN}-numpy-native \
 	"
 
-SRCREV = "886ffae73a39e6987514ddcaf378a1e074a1ddda"
+SRCREV = "8df1df343b10a50c36c9edac2a3ceabbea032cb7"
 SRC_URI = "\
 	gitsm://gitlab.com/tango-controls/pytango.git;protocol=https;branch=stable \
 	"
