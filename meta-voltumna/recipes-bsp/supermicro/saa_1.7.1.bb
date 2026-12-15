@@ -17,11 +17,11 @@ inherit upstream-page-check
 UPSTREAM_CHECK_URI = "https://www.supermicro.com/en/support/resources/downloadcenter/smsdownload"
 UPSTREAM_CHECK_REGEX = "<h5[^>]*>SuperServer Automation Assistant \(SAA\)</h5>.{0,4000}?Version: (?P<pver>\d+(\.\d+)+)"
 
-DIR = "1182"
+DIR = "1239"
 SUFFIX = "Linux_x86_64"
-DATE = "20260910"
+DATE = "20261123"
 SRC_URI = "https://www.supermicro.com/Bios/sw_download/${DIR}/saa_${PV}_${SUFFIX}_${DATE}.tar.gz"
-SRC_URI[sha256sum] = "b37cad4e9e4388451c551ef2ad37309958ce2c5e7d9153fd804abb8e6d983c6f"
+SRC_URI[sha256sum] = "91950858c7ba8a9e43b8626532b7000b98e91eda7253377a15ecc566bf7624cd"
 
 S = "${UNPACKDIR}/${BPN}_${PV}_${SUFFIX}"
 PACKAGES = "${BPN}"
