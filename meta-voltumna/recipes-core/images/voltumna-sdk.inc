@@ -5,7 +5,7 @@ SDKIMAGE_FEATURES = "${@bb.utils.contains('DISTRO_FEATURES', 'api-documentation'
 
 IMAGE_INSTALL:append = " info man-pages"
 # rust
-IMAGE_INSTALL:append = " libasan-dev libubsan-dev"
+IMAGE_INSTALL:append = " libasan-dev libubsan-dev libgomp-dev numactl-dev"
 IMAGE_INSTALL:append:x86 = " liblsan-dev libtsan-dev"
 IMAGE_INSTALL:append:x86-64 = " liblsan-dev libtsan-dev"
 
