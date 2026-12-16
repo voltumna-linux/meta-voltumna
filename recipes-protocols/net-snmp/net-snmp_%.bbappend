@@ -7,6 +7,8 @@ SRC_URI:append = "  \
     file://override.conf \
     "
 
+# PACKAGECONFIG:append = " ipv6"
+
 DEPENDS:class-nativesdk = "openssl libnl"
 PERLPROG:class-nativesdk = "${USRBINPATH}/env perl"
 
