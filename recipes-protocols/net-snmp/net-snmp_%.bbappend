@@ -1,11 +1,13 @@
 FILESEXTRAPATHS_prepend := "${THISDIR}/${PN}:"
 
-PACKAGE_ARCH = "${MACHINE_ARCH}"
+PACKAGE_ARCH_class-target = "${MACHINE_ARCH}"
 
 SRC_URI_append = "  \
     file://snmpd.local.conf \
     file://override.conf \
     "
+
+# PACKAGECONFIG_append = " ipv6"
 
 DEPENDS_class-nativesdk = "openssl libnl"
 PERLPROG_class-nativesdk = "${USRBINPATH}/env perl"
@@ -15,10 +17,15 @@ RDEPENDS_${PN}-libs = " ${PN}-lib-netsnmp \
                         ${PN}-lib-helpers \
                         ${PN}-lib-mibs \
 "
+# SDK host needs headers/libs/tools only, not daemons.
+# Upstream RDEPENDS_${PN}-dev pulls -server which is unbuildable for
+# nativesdk (sbindir==bindir, client swallows daemons, snmptrapd pkg empty).
+RDEPENDS_${PN}-dev_class-nativesdk = "${PN}-client (= ${EXTENDPKGV})"
+RRECOMMENDS_${PN}-dbg_class-nativesdk = "${PN}-client (= ${EXTENDPKGV})"
 SYSTEMD_AUTO_ENABLE_${PN}-server-snmpd = "enable"
 SYSTEMD_AUTO_ENABLE_${PN}-server-snmptrapd =  "disable"
 
-FILES_${PN} += " \
+FILES:${PN} += " \
     ${sysconfdir}/snmp \
     ${sysconfdir}/systemd \
 "
@@ -43,4 +50,4 @@ do_install_append() {
         ${D}${sysconfdir}/snmp/snmpd.conf
 }
 
-BBCLASSEXTEND = "nativesdk"
+BBCLASSEXTEND_append = "nativesdk"
