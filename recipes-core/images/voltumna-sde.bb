@@ -7,7 +7,8 @@ IMAGE_FEATURES:append = " \
 IMAGE_INSTALL:append = " info man-pages"
 
 # To keep in sync with SDK
-IMAGE_INSTALL:append = " binutils cpp gcc libgcc-dev g++ libstdc++-dev libgomp-dev libasan-dev libubsan-dev"
+IMAGE_INSTALL:append = " binutils cpp gcc libgcc-dev g++ libstdc++-dev libgomp-dev libasan-dev \
+    libubsan-dev numactl-dev"
 IMAGE_INSTALL:append:arm = " dtc"
 IMAGE_INSTALL:append:x86 = " liblsan-dev libtsan-dev"
 IMAGE_INSTALL:append:x86-64 = " liblsan-dev libtsan-dev"
