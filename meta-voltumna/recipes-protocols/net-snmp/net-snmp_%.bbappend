@@ -37,6 +37,7 @@ do_install:append() {
     sed -i -e "s,@DISTRO_NAME@,${@d.getVar('DISTRO_NAME')},g" \
         -e "s,@DISTRO_VERSION@,${@d.getVar('DISTRO_VERSION')},g" \
         -e "s,@MACHINE@,${@d.getVar('MACHINE')},g" \
+        -e "s,@MAINTAINER@,${@d.getVar('MAINTAINER')},g" \
         ${D}${sysconfdir}/snmp/snmpd.local.conf
 
     install -d ${D}${sysconfdir}/systemd/system/snmpd.service.d/
@@ -44,6 +45,9 @@ do_install:append() {
         ${D}${sysconfdir}/systemd/system/snmpd.service.d/
     sed -i "s,@ETH@,${@d.getVar('PRIMARY_NETIF') or 'eth0'},g" \
         ${D}${sysconfdir}/systemd/system/snmpd.service.d/override.conf
+
+    sed -i -e 's,^\(com2sec[[:space:]]*paranoid[[:space:]]*default[[:space:]]*public\),#\1,' \
+        ${D}${sysconfdir}/snmp/snmpd.conf
 }
 
 BBCLASSEXTEND:append = " nativesdk"
