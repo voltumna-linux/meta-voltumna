@@ -18,7 +18,7 @@ RDEPENDS:${PN} += "\
     ${PYTHON_PN}-rich \
     ${PYTHON_PN}-typing-extensions \
     ${PYTHON_PN}-markdown \
-    ${PYTHON_PN}-markdown-it \
+    ${PYTHON_PN}-markdown-it-py \
     ${PYTHON_PN}-mdurl \
     "
 
