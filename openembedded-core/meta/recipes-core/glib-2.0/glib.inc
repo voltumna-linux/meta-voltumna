@@ -39,8 +39,8 @@ S = "${UNPACKDIR}/${GNOMEBN}-${PV}"
 GIDOCGEN_MESON_OPTION = "documentation"
 
 PACKAGECONFIG ??= "libmount \
-                   ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'introspection', '', d)} \
-                   ${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)}"
+                   ${@'introspection' if d.getBool('GI_DATA_ENABLED') else ''} \
+                   ${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG:class-native = ""
 
 PACKAGECONFIG[libmount] = "-Dlibmount=enabled,-Dlibmount=disabled,util-linux"
@@ -189,7 +189,7 @@ RDEPENDS:${PN}-ptest += "\
             ${PN}-utils \
             python3-core \
             python3-modules \
-            ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'python3-dbusmock', '', d)} \
+            ${@'python3-dbusmock' if d.getBool('GI_DATA_ENABLED') else ''} \
             ${PN}-codegen \
             locale-base-de-de \
             locale-base-es-es \
@@ -238,6 +238,7 @@ SRC_URI += "file://run-ptest \
            file://0001-tests-gdbus-server-auth-Create-the-long-path-inside-.patch \
            file://0001-girepository-Only-prepend-library-path-for-g-ir-scann.patch \
            file://0001-Wsign-conversion-warning-on-arm64-OpenBSD-in-GString-tests.patch \
+           file://0001-tests-Allow-1us-rounding-difference-in-ready-time-ch.patch \
            "
 SRC_URI:append:class-native = " file://relocate-modules.patch \
                                 file://0001-meson.build-do-not-enable-pidfd-features-on-native-g.patch \

@@ -34,7 +34,7 @@ class UBootTest(OESelftestTestCase):
         self.write_config("""
 QB_DEFAULT_BIOS = "u-boot.bin"
 PREFERRED_PROVIDER_virtual/bootloader = "u-boot"
-QEMU_USE_KVM = "False"
+QEMU_USE_KVM = False
 """)
         bitbake("virtual/bootloader core-image-minimal")
 
@@ -64,7 +64,7 @@ QEMU_USE_KVM = "False"
         self.assertEqual(host_arch, build_arch, 'HOST_ARCH %s and BUILD_ARCH %s must match for KVM' % (host_arch, build_arch))
 
         self.write_config("""
-QEMU_USE_KVM = "1"
+QEMU_USE_KVM = True
 
 # Using u-boot in EFI mode, need ESP partition for grub/systemd-boot/kernel etc
 IMAGE_FSTYPES:pn-core-image-minimal:append = " wic"
@@ -152,9 +152,9 @@ QB_DRIVE_TYPE = "/dev/vd"
         """
 
         self.write_config(textwrap.dedent("""
-            UBOOT_INITIAL_ENV_BINARY = "1"
+            UBOOT_INITIAL_ENV_BINARY = True
             UBOOT_INITIAL_ENV_BINARY_SIZE = "0x4000"
-            UBOOT_INITIAL_ENV_BINARY_REDUND = "1"
+            UBOOT_INITIAL_ENV_BINARY_REDUND = True
         """))
 
         bitbake("u-boot")
@@ -180,9 +180,9 @@ QB_DRIVE_TYPE = "/dev/vd"
             UBOOT_CONFIG = "test"
             UBOOT_CONFIG[test] := "{uboot_machine}"
             UBOOT_MACHINE = ""
-            UBOOT_INITIAL_ENV_BINARY = "1"
+            UBOOT_INITIAL_ENV_BINARY = True
             UBOOT_INITIAL_ENV_BINARY_SIZE = "0x4000"
-            UBOOT_INITIAL_ENV_BINARY_REDUND = "1"
+            UBOOT_INITIAL_ENV_BINARY_REDUND = True
         """))
 
         bitbake("u-boot")
@@ -229,7 +229,7 @@ class UBootConfigTest(OESelftestTestCase):
         self.assertEqual(bb_vars["UBOOT_CONFIG_BINARY"], "defBinary ? defBinary ? binary3 ? ")
         self.assertEqual(bb_vars["UBOOT_CONFIG_MAKE_OPTS"], "OPT=1 ?  ? OPT=3 FOO=2 ? ")
         self.assertEqual(bb_vars["UBOOT_CONFIG_FRAGMENTS"], "fragment1a fragment1b ? fragment2 ?  ? ")
-        self.assertEqual(bb_vars["KCONFIG_CONFIG_ENABLE_MENUCONFIG"], "false")
+        self.assertEqual(bb_vars["KCONFIG_CONFIG_ENABLE_MENUCONFIG"], "False")
 
     def test_uboot_config_extract_single_config(self):
         """
@@ -288,7 +288,7 @@ class UBootConfigTest(OESelftestTestCase):
         self.assertEqual(bb_vars["UBOOT_CONFIG_BINARY"], "defBinary ? defBinary ? binary3 ? ")
         self.assertEqual(bb_vars["UBOOT_CONFIG_MAKE_OPTS"], " ?  ?  ? ")
         self.assertEqual(bb_vars["UBOOT_CONFIG_FRAGMENTS"], " ?  ?  ? ")
-        self.assertEqual(bb_vars["KCONFIG_CONFIG_ENABLE_MENUCONFIG"], "false")
+        self.assertEqual(bb_vars["KCONFIG_CONFIG_ENABLE_MENUCONFIG"], "False")
 
     def test_uboot_config_extract_error_missing_config(self):
         """

@@ -124,15 +124,6 @@
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_interpreters.*.so"
         ]
     },
-    "audio": {
-        "summary": "Python Audio Handling",
-        "rdepends": [
-            "core"
-        ],
-        "files": [
-            "${libdir}/python${PYTHON_MAJMIN}/wave.py"
-        ]
-    },
     "codecs": {
         "summary": "Python codec",
         "rdepends": [
@@ -175,14 +166,21 @@
     "core": {
         "summary": "Python interpreter and core modules",
         "rprovides": [
+            "audio",
+            "datetime",
             "fcntl",
+            "image",
             "io",
             "math",
             "mime",
             "misc",
             "numbers",
+            "pickle",
             "pkgutil",
-            "stringold"
+            "shell",
+            "stringold",
+            "terminal",
+            "unixadmin"
         ],
         "rdepends": [],
         "skip_depends": {
@@ -220,17 +218,20 @@
             "${libdir}/python${PYTHON_MAJMIN}/_bootlocale.py",
             "${libdir}/python${PYTHON_MAJMIN}/_collections_abc.py",
             "${libdir}/python${PYTHON_MAJMIN}/_colorize.py",
+            "${libdir}/python${PYTHON_MAJMIN}/_compat_pickle.py",
             "${libdir}/python${PYTHON_MAJMIN}/_markupbase.py",
             "${libdir}/python${PYTHON_MAJMIN}/_missing_stdlib_info.py",
             "${libdir}/python${PYTHON_MAJMIN}/_opcode_metadata.py",
             "${libdir}/python${PYTHON_MAJMIN}/_py_abc.py",
             "${libdir}/python${PYTHON_MAJMIN}/_py_warnings.py",
+            "${libdir}/python${PYTHON_MAJMIN}/_pydatetime.py",
             "${libdir}/python${PYTHON_MAJMIN}/_pydecimal.py",
             "${libdir}/python${PYTHON_MAJMIN}/_pyio.py",
             "${libdir}/python${PYTHON_MAJMIN}/_pylong.py",
             "${libdir}/python${PYTHON_MAJMIN}/_pyrepl",
             "${libdir}/python${PYTHON_MAJMIN}/_pyrepl/pager.py",
             "${libdir}/python${PYTHON_MAJMIN}/_sitebuiltins.py",
+            "${libdir}/python${PYTHON_MAJMIN}/_strptime.py",
             "${libdir}/python${PYTHON_MAJMIN}/_sysconfig_vars*.json",
             "${libdir}/python${PYTHON_MAJMIN}/_sysconfigdata*.py",
             "${libdir}/python${PYTHON_MAJMIN}/_weakrefset.py",
@@ -241,11 +242,15 @@
             "${libdir}/python${PYTHON_MAJMIN}/base64.py",
             "${libdir}/python${PYTHON_MAJMIN}/bisect.py",
             "${libdir}/python${PYTHON_MAJMIN}/build-details.json",
+            "${libdir}/python${PYTHON_MAJMIN}/calendar.py",
+            "${libdir}/python${PYTHON_MAJMIN}/cmd.py",
             "${libdir}/python${PYTHON_MAJMIN}/code.py",
             "${libdir}/python${PYTHON_MAJMIN}/codecs.py",
             "${libdir}/python${PYTHON_MAJMIN}/codeop.py",
             "${libdir}/python${PYTHON_MAJMIN}/collections",
             "${libdir}/python${PYTHON_MAJMIN}/collections/abc.py",
+            "${libdir}/python${PYTHON_MAJMIN}/colorsys.py",
+            "${libdir}/python${PYTHON_MAJMIN}/config*/*[!.a]",
             "${libdir}/python${PYTHON_MAJMIN}/configparser.py",
             "${libdir}/python${PYTHON_MAJMIN}/contextlib.py",
             "${libdir}/python${PYTHON_MAJMIN}/contextvars.py",
@@ -253,6 +258,7 @@
             "${libdir}/python${PYTHON_MAJMIN}/copyreg.py",
             "${libdir}/python${PYTHON_MAJMIN}/csv.py",
             "${libdir}/python${PYTHON_MAJMIN}/dataclasses.py",
+            "${libdir}/python${PYTHON_MAJMIN}/datetime.py",
             "${libdir}/python${PYTHON_MAJMIN}/decimal.py",
             "${libdir}/python${PYTHON_MAJMIN}/dis.py",
             "${libdir}/python${PYTHON_MAJMIN}/encodings",
@@ -266,6 +272,7 @@
             "${libdir}/python${PYTHON_MAJMIN}/functools.py",
             "${libdir}/python${PYTHON_MAJMIN}/genericpath.py",
             "${libdir}/python${PYTHON_MAJMIN}/getopt.py",
+            "${libdir}/python${PYTHON_MAJMIN}/getpass.py",
             "${libdir}/python${PYTHON_MAJMIN}/gettext.py",
             "${libdir}/python${PYTHON_MAJMIN}/glob.py",
             "${libdir}/python${PYTHON_MAJMIN}/graphlib.py",
@@ -288,6 +295,7 @@
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_heapq.*.so",
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_math_integer.*.so",
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_opcode.*.so",
+            "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_pickle.*.so",
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_posixsubprocess.*.so",
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_random.*.so",
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_socket.*.so",
@@ -324,9 +332,12 @@
             "${libdir}/python${PYTHON_MAJMIN}/pathlib/_local.py",
             "${libdir}/python${PYTHON_MAJMIN}/pathlib/_os.py",
             "${libdir}/python${PYTHON_MAJMIN}/pathlib/types.py",
+            "${libdir}/python${PYTHON_MAJMIN}/pickle.py",
+            "${libdir}/python${PYTHON_MAJMIN}/pickletools.py",
             "${libdir}/python${PYTHON_MAJMIN}/pkgutil.py",
             "${libdir}/python${PYTHON_MAJMIN}/platform.py",
             "${libdir}/python${PYTHON_MAJMIN}/posixpath.py",
+            "${libdir}/python${PYTHON_MAJMIN}/pty.py",
             "${libdir}/python${PYTHON_MAJMIN}/pyclbr.py",
             "${libdir}/python${PYTHON_MAJMIN}/quopri.py",
             "${libdir}/python${PYTHON_MAJMIN}/random.py",
@@ -339,6 +350,8 @@
             "${libdir}/python${PYTHON_MAJMIN}/rlcompleter.py",
             "${libdir}/python${PYTHON_MAJMIN}/runpy.py",
             "${libdir}/python${PYTHON_MAJMIN}/selectors.py",
+            "${libdir}/python${PYTHON_MAJMIN}/shelve.py",
+            "${libdir}/python${PYTHON_MAJMIN}/shlex.py",
             "${libdir}/python${PYTHON_MAJMIN}/shutil.py",
             "${libdir}/python${PYTHON_MAJMIN}/signal.py",
             "${libdir}/python${PYTHON_MAJMIN}/site-packages/",
@@ -366,14 +379,15 @@
             "${libdir}/python${PYTHON_MAJMIN}/token.py",
             "${libdir}/python${PYTHON_MAJMIN}/tokenize.py",
             "${libdir}/python${PYTHON_MAJMIN}/traceback.py",
+            "${libdir}/python${PYTHON_MAJMIN}/tty.py",
             "${libdir}/python${PYTHON_MAJMIN}/types.py",
             "${libdir}/python${PYTHON_MAJMIN}/typing.py",
             "${libdir}/python${PYTHON_MAJMIN}/urllib",
             "${libdir}/python${PYTHON_MAJMIN}/urllib/parse.py",
             "${libdir}/python${PYTHON_MAJMIN}/warnings.py",
+            "${libdir}/python${PYTHON_MAJMIN}/wave.py",
             "${libdir}/python${PYTHON_MAJMIN}/weakref.py",
-            "${libdir}/python${PYTHON_MAJMIN}/zipimport.py",
-            "${libdir}/python${PYTHON_MAJMIN}/config*/*[!.a]"
+            "${libdir}/python${PYTHON_MAJMIN}/zipimport.py"
         ]
     },
     "crypt": {
@@ -414,18 +428,6 @@
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_curses_panel.*.so"
         ]
     },
-    "datetime": {
-        "summary": "Python calendar and time support",
-        "rdepends": [
-            "core"
-        ],
-        "files": [
-            "${libdir}/python${PYTHON_MAJMIN}/_pydatetime.py",
-            "${libdir}/python${PYTHON_MAJMIN}/_strptime.py",
-            "${libdir}/python${PYTHON_MAJMIN}/calendar.py",
-            "${libdir}/python${PYTHON_MAJMIN}/datetime.py"
-        ]
-    },
     "db": {
         "summary": "Python file-based database support",
         "rdepends": [
@@ -444,8 +446,7 @@
             "core",
             "json",
             "logging",
-            "pprint",
-            "shell"
+            "pprint"
         ],
         "files": [
             "${libdir}/python${PYTHON_MAJMIN}/bdb.py",
@@ -493,7 +494,6 @@
             "json",
             "logging",
             "pprint",
-            "shell",
             "unittest"
         ],
         "files": [
@@ -503,8 +503,7 @@
     "email": {
         "summary": "Python email support",
         "rdepends": [
-            "core",
-            "datetime"
+            "core"
         ],
         "files": [
             "${libdir}/python${PYTHON_MAJMIN}/email",
@@ -548,15 +547,6 @@
             "${libdir}/python${PYTHON_MAJMIN}/idlelib"
         ]
     },
-    "image": {
-        "summary": "Python graphical image handling",
-        "rdepends": [
-            "core"
-        ],
-        "files": [
-            "${libdir}/python${PYTHON_MAJMIN}/colorsys.py"
-        ]
-    },
     "json": {
         "summary": "Python JSON support",
         "rdepends": [
@@ -572,7 +562,6 @@
         "rdepends": [
             "core",
             "netserver",
-            "pickle",
             "threading"
         ],
         "files": [
@@ -583,7 +572,6 @@
         "summary": "Python mailbox format support",
         "rdepends": [
             "core",
-            "datetime",
             "email"
         ],
         "files": [
@@ -603,7 +591,6 @@
         "files": [],
         "rdepends": [
             "asyncio",
-            "audio",
             "codecs",
             "compile",
             "compression",
@@ -611,7 +598,6 @@
             "crypt",
             "ctypes",
             "curses",
-            "datetime",
             "db",
             "debugger",
             "difflib",
@@ -620,7 +606,6 @@
             "ensurepip",
             "html",
             "idle",
-            "image",
             "json",
             "logging",
             "mailbox",
@@ -628,23 +613,19 @@
             "multiprocessing",
             "netclient",
             "netserver",
-            "pickle",
             "plistlib",
             "pprint",
             "profile",
             "pydoc",
             "resource",
-            "shell",
             "sqlite3",
             "statistics",
             "syslog",
-            "terminal",
             "threading",
             "tkinter",
             "tomllib",
             "turtle",
             "unittest",
-            "unixadmin",
             "venv",
             "xml",
             "xmlrpc",
@@ -662,7 +643,6 @@
             "json",
             "mmap",
             "netclient",
-            "pickle",
             "threading"
         ],
         "files": [
@@ -677,9 +657,7 @@
             "compression",
             "core",
             "crypt",
-            "datetime",
-            "email",
-            "shell"
+            "email"
         ],
         "files": [
             "${libdir}/python${PYTHON_MAJMIN}/ftplib.py",
@@ -707,24 +685,10 @@
             "${libdir}/python${PYTHON_MAJMIN}/wsgiref/"
         ]
     },
-    "pickle": {
-        "summary": "Python serialisation/persistence support",
-        "rdepends": [
-            "core"
-        ],
-        "files": [
-            "${libdir}/python${PYTHON_MAJMIN}/_compat_pickle.py",
-            "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_pickle.*.so",
-            "${libdir}/python${PYTHON_MAJMIN}/pickle.py",
-            "${libdir}/python${PYTHON_MAJMIN}/pickletools.py",
-            "${libdir}/python${PYTHON_MAJMIN}/shelve.py"
-        ]
-    },
     "plistlib": {
         "summary": "Generate and parse Mac OS X .plist files",
         "rdepends": [
             "core",
-            "datetime",
             "xml"
         ],
         "files": [
@@ -743,8 +707,7 @@
     "profile": {
         "summary": "Python basic performance profiling support",
         "rdepends": [
-            "core",
-            "pickle"
+            "core"
         ],
         "files": [
             "${libdir}/python${PYTHON_MAJMIN}/cProfile.py",
@@ -778,21 +741,10 @@
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/resource.*.so"
         ]
     },
-    "shell": {
-        "summary": "Python shell-like functionality",
-        "rdepends": [
-            "core"
-        ],
-        "files": [
-            "${libdir}/python${PYTHON_MAJMIN}/cmd.py",
-            "${libdir}/python${PYTHON_MAJMIN}/shlex.py"
-        ]
-    },
     "sqlite3": {
         "summary": "Python Sqlite3 database support",
         "rdepends": [
-            "core",
-            "datetime"
+            "core"
         ],
         "files": [
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_sqlite3.*.so",
@@ -816,16 +768,6 @@
         ],
         "files": [
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/syslog.*.so"
-        ]
-    },
-    "terminal": {
-        "summary": "Python terminal controlling support",
-        "rdepends": [
-            "core"
-        ],
-        "files": [
-            "${libdir}/python${PYTHON_MAJMIN}/pty.py",
-            "${libdir}/python${PYTHON_MAJMIN}/tty.py"
         ]
     },
     "threading": {
@@ -882,22 +824,12 @@
             "${libdir}/python${PYTHON_MAJMIN}/unittest/"
         ]
     },
-    "unixadmin": {
-        "summary": "Python Unix administration support",
-        "rdepends": [
-            "core"
-        ],
-        "files": [
-            "${libdir}/python${PYTHON_MAJMIN}/getpass.py"
-        ]
-    },
     "venv": {
         "summary": "Provides support for creating lightweight virtual environments with their own site directories, optionally isolated from system site directories.",
         "rdepends": [
             "compression",
             "core",
-            "logging",
-            "shell"
+            "logging"
         ],
         "files": [
             "${bindir}/pyvenv*",
@@ -920,7 +852,6 @@
         "rdepends": [
             "compression",
             "core",
-            "datetime",
             "email",
             "html",
             "netclient",
@@ -945,8 +876,7 @@
     "zoneinfo": {
         "summary": "IANA time zone support",
         "rdepends": [
-            "core",
-            "datetime"
+            "core"
         ],
         "files": [
             "${libdir}/python${PYTHON_MAJMIN}/lib-dynload/_zoneinfo.*.so",

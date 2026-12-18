@@ -105,7 +105,7 @@ class SPDX30Check(SPDX3CheckBase, OESelftestTestCase):
             "gcc",
             "{DEPLOY_DIR_SPDX}/{SSTATE_PKGARCH}/builds/build-gcc.spdx.json",
             extraconf="""\
-                SPDX_INCLUDE_SOURCES = "1"
+                SPDX_INCLUDE_SOURCES = True
                 """,
         )
 
@@ -178,11 +178,11 @@ class SPDX30Check(SPDX3CheckBase, OESelftestTestCase):
             SPDX_IMPORTS += "host"
             SPDX_IMPORTS_host_spdxid = "{HOST_SPDXID}"
 
-            SPDX_INCLUDE_BUILD_VARIABLES = "1"
-            SPDX_INCLUDE_BITBAKE_PARENT_BUILD = "1"
-            SPDX_INCLUDE_TIMESTAMPS = "1"
+            SPDX_INCLUDE_BUILD_VARIABLES = True
+            SPDX_INCLUDE_BITBAKE_PARENT_BUILD = True
+            SPDX_INCLUDE_TIMESTAMPS = True
 
-            SPDX_PRETTY = "1"
+            SPDX_PRETTY = True
             """
         )
         extraconf_hash = hashlib.sha1(EXTRACONF.encode("utf-8")).hexdigest()
@@ -326,7 +326,7 @@ class SPDX30Check(SPDX3CheckBase, OESelftestTestCase):
             task="do_create_spdx",
             extraconf="""\
                 INHERIT += "create-spdx"
-                SPDX_INCLUDE_KERNEL_CONFIG = "1"
+                SPDX_INCLUDE_KERNEL_CONFIG = True
                 """,
         )
 
@@ -348,7 +348,7 @@ class SPDX30Check(SPDX3CheckBase, OESelftestTestCase):
             "tar",
             "{DEPLOY_DIR_SPDX}/{SSTATE_PKGARCH}/builds/build-tar.spdx.json",
             extraconf="""\
-                SPDX_INCLUDE_PACKAGECONFIG = "1"
+                SPDX_INCLUDE_PACKAGECONFIG = True
                 """,
         )
 

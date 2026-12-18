@@ -185,7 +185,7 @@ python split_dynamic_packages () {
 
     # Create packages for each PipeWire module.
     pw_module_libdir = d.expand('${libdir}/${PW_MODULE_SUBDIR}')
-    packages = do_split_packages(d, pw_module_libdir, r'^libpipewire-module-(.*)\.so$', d.expand('${PN}-modules-%s'), 'PipeWire %s module', extra_depends='', recursive=False)
+    packages = do_split_packages(d, pw_module_libdir, r'^libpipewire-module-(?!protocol-native\.so$)(.*)\.so$', d.expand('${PN}-modules-%s'), 'PipeWire %s module', extra_depends='', recursive=False)
     d.setVar(f'RRECOMMENDS:{pn}-modules', ' '.join(packages))
 }
 PACKAGESPLITFUNCS:prepend = " split_dynamic_packages "
@@ -228,16 +228,18 @@ FILES:${PN}-dev += " \
 "
 
 CONFFILES:libpipewire += "${datadir}/pipewire/client.conf"
+# Include module-protocol-native here since it is always needed and creating
+# a XXX-native package creates problems when trying to depend on it.
 FILES:libpipewire = " \
     ${datadir}/pipewire/client.conf \
     ${libdir}/libpipewire-*.so.* \
     ${libdir}/${SPA_SUBDIR}/libspa.so \
+    ${libdir}/${PW_MODULE_SUBDIR}/libpipewire-module-protocol-native.so \
 "
 # Add the bare minimum modules and plugins required to be able
 # to use libpipewire. Without these, it is essentially unusable.
 RDEPENDS:libpipewire += " \
     ${PN}-modules-client-node \
-    ${PN}-modules-protocol-native \
     ${PN}-spa-plugins-support \
 "
 
@@ -302,7 +304,7 @@ FILES:${PN}-jack = "\
 # Dynamic SPA plugin meta-package
 DESCRIPTION:${PN}-spa-plugins = "Pipewire SPA plugin meta-package"
 FILES:${PN}-spa-plugins = ""
-ALLOW_EMPTY:${PN}-spa-plugins = "1"
+ALLOW_EMPTY:${PN}-spa-plugins = True
 
 FILES:${PN}-spa-plugins-bluez5 += " \
     ${datadir}/${SPA_SUBDIR}/bluez5/* \
@@ -315,7 +317,7 @@ FILES:${PN}-spa-tools = " \
 # Dynamic PipeWire module meta-package
 DESCRIPTION:${PN}-modules = "Pipewire modules meta-package"
 FILES:${PN}-modules = ""
-ALLOW_EMPTY:${PN}-modules = "1"
+ALLOW_EMPTY:${PN}-modules = True
 
 CONFFILES:${PN}-modules-rt = "${datadir}/pipewire/client-rt.conf"
 FILES:${PN}-modules-rt += " \

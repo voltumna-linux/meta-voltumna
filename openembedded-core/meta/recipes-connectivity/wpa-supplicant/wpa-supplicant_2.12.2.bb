@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=5ebcb90236d1ad640558c3d3cd3035df \
 
 DEPENDS = "dbus libnl"
 
-SRC_URI = "http://w1.fi/releases/wpa_supplicant-${PV}.tar.gz \
+SRC_URI = "https://w1.fi/releases/wpa_supplicant-${PV}.tar.gz \
            file://wpa-supplicant.sh \
            file://wpa_supplicant.conf-sane \
            file://99_wpa_supplicant \
@@ -125,7 +125,7 @@ pkg_postinst:${PN} () {
 PACKAGE_BEFORE_PN += "${PN}-passphrase ${PN}-cli"
 PACKAGES =+ "${PN}-lib"
 PACKAGES += "${PN}-plugins"
-ALLOW_EMPTY:${PN}-plugins = "1"
+ALLOW_EMPTY:${PN}-plugins = True
 
 PACKAGES_DYNAMIC += "^${PN}-plugin-.*$"
 

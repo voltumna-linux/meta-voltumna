@@ -272,8 +272,8 @@ class RecipeImage:
                 "Parsing image recipe %s failed" % self.name)
 
         self.pn = image_d.getVar('PN')
-        self.base_image_gen_debugfs = image_d.getVar(
-            'IMAGE_GEN_DEBUGFS') == '1'
+        self.base_image_gen_debugfs = bb.utils.to_boolean(image_d.getVar(
+            'IMAGE_GEN_DEBUGFS'), False)
         self.base_image_fstypes = set(
             (image_d.getVar('IMAGE_FSTYPES') or '').split())
         self.base_image_fstypes_debugfs = image_d.getVar(
@@ -416,7 +416,7 @@ class RecipeImage:
         # already provide, to avoid duplicate/conflicting settings.
         lines = []
         if not self.base_image_gen_debugfs:
-            lines.append('IMAGE_GEN_DEBUGFS = "1"')
+            lines.append('IMAGE_GEN_DEBUGFS = True')
         if nfs == 'rootfs':
             if 'tar' not in self.base_image_fstypes:
                 lines.append('IMAGE_FSTYPES:append = " tar"')
@@ -979,7 +979,7 @@ class RecipeModified:
         self.cc = recipe_d.getVar('CC')
         self.cxx = recipe_d.getVar('CXX')
         self.d = recipe_d.getVar('D')
-        self.debug_build = recipe_d.getVar('DEBUG_BUILD')
+        self.debug_build = recipe_d.getBool('DEBUG_BUILD')
         self.fakerootcmd = recipe_d.getVar('FAKEROOTCMD')
         self.fakerootenv = recipe_d.getVar('FAKEROOTENV')
         self.libdir = recipe_d.getVar('libdir')
@@ -1308,13 +1308,13 @@ class RecipeModified:
         exported_vars = {}
 
         vars = (key for key in d.keys() if not key.startswith(
-            "__") and not d.getVarFlag(key, "func", False))
+            "__") and not d.getBoolFlag(key, "func", False))
         for var in sorted(vars):
-            func = d.getVarFlag(var, "func", False)
-            if d.getVarFlag(var, 'python', False) and func:
+            func = d.getBoolFlag(var, "func", False)
+            if func and d.getBoolFlag(var, 'python', False):
                 continue
-            export = d.getVarFlag(var, "export", False)
-            unexport = d.getVarFlag(var, "unexport", False)
+            export = d.getBoolFlag(var, "export")
+            unexport = d.getBoolFlag(var, "unexport")
             if not export and not unexport and not func:
                 continue
             if unexport:
@@ -1970,10 +1970,10 @@ def ide_setup(args, config, basepath, workspace):
                 ide.setup_modified_recipe(
                     args, recipe_image, recipe_modified)
 
-            if recipe_modified.wants_debug_build and recipe_modified.debug_build != '1':
+            if recipe_modified.wants_debug_build and not recipe_modified.debug_build:
                 logger.warn(
                     'Recipe %s is compiled with release build configuration. '
-                    'You might want to add DEBUG_BUILD = "1" to %s. '
+                    'You might want to add DEBUG_BUILD = True to %s. '
                     'Note that devtool modify --debug-build can do this automatically.',
                     recipe_modified.name, recipe_modified.bbappend)
 

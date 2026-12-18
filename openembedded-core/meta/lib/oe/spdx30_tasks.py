@@ -29,7 +29,7 @@ def walk_error(err):
 
 
 def set_timestamp_now(d, o, prop):
-    if d.getVar("SPDX_INCLUDE_TIMESTAMPS") == "1":
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_TIMESTAMPS"), False):
         setattr(o, prop, datetime.now(timezone.utc))
     else:
         # Doing this helps to validated that the property actually exists, and
@@ -137,7 +137,7 @@ def add_package_files(
         bb.note(f"Skip {topdir}")
         return spdx_files, set()
 
-    check_compiled_sources = d.getVar("SPDX_INCLUDE_COMPILED_SOURCES") == "1"
+    check_compiled_sources = bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_COMPILED_SOURCES"), False)
     if check_compiled_sources:
         compiled_sources, types = oe.spdx_common.get_compiled_sources(d)
         bb.debug(1, f"Total compiled files: {len(compiled_sources)}")
@@ -956,7 +956,7 @@ def create_spdx(d):
     pn = d.getVar("PN")
     deploydir = Path(d.getVar("SPDXDEPLOY"))
     spdx_workdir = Path(d.getVar("SPDXWORK"))
-    include_sources = d.getVar("SPDX_INCLUDE_SOURCES") == "1"
+    include_sources = bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_SOURCES"), False)
     is_native = get_is_native(d)
 
     recipe, recipe_objset = load_recipe_spdx(d)
@@ -1256,7 +1256,7 @@ def create_spdx(d):
             sorted(build_inputs) + debug_source_ids,
         )
 
-    if d.getVar("SPDX_INCLUDE_PACKAGECONFIG", True) != "0":
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_PACKAGECONFIG"), True):
         packageconfig = (d.getVar("PACKAGECONFIG") or "").split()
         all_features = set((d.getVarFlags("PACKAGECONFIG") or {}).keys())
         blacklisted_features = {"doc"}
@@ -1395,7 +1395,7 @@ def write_bitbake_spdx(d):
     invoked_by = objset.new_agent("SPDX_INVOKED_BY", add=False)
     on_behalf_of = objset.new_agent("SPDX_ON_BEHALF_OF", add=False)
 
-    if d.getVar("SPDX_INCLUDE_BITBAKE_PARENT_BUILD") == "1":
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_BITBAKE_PARENT_BUILD")):
         # Since the Build objects are unique, we may as well set the creation
         # time to the current time instead of the fallback SDE
         objset.doc.creationInfo.created = datetime.now(timezone.utc)
@@ -1905,9 +1905,9 @@ def create_deploy_spdx(d, spdxdeploydir, artifactsdir, artifacts):
         files.add(f)
 
     if not files:
-        if (
-            d.getVar("SPDX_DEPLOY_ALLOW_EMPTY:task-" + d.getVar("BB_CURRENTTASK")) or ""
-        ) != "1":
+        if not bb.utils.to_boolean(
+            d.getVar("SPDX_DEPLOY_ALLOW_EMPTY:task-" + d.getVar("BB_CURRENTTASK")), False
+        ):
             bb.fatal(f"No deployed artifacts found in {artifactsdir}")
             return
 
