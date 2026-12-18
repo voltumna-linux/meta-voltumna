@@ -8,7 +8,7 @@ SECTION = "devel"
 require common-clang.inc
 require common-source.inc
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = "True"
 
 BUILD_CC:class-nativesdk = "clang"
 BUILD_CXX:class-nativesdk = "clang++"

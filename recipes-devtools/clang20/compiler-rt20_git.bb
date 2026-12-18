@@ -21,7 +21,7 @@ COMPILER_RT = ""
 
 TUNE_CCARGS:remove = "-no-integrated-as"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = "True"
 
 DEPENDS += "libgcc"
 DEPENDS:append:class-target = " virtual/cross-c++ ${MLPREFIX}clang20-cross-${TARGET_ARCH} virtual/${MLPREFIX}libc gcc-runtime"
@@ -138,6 +138,6 @@ RDEPENDS:${PN}-dev += "${PN}-staticdev"
 
 BBCLASSEXTEND = "native nativesdk"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = "True"
 
 SYSROOT_DIRS:append:class-target = " ${nonarch_libdir}"

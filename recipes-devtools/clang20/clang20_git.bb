@@ -19,7 +19,7 @@ require common-source.inc
 
 CVE_PRODUCT += "llvm:clang"
 
-INHIBIT_DEFAULT_DEPS:class-native = "1"
+INHIBIT_DEFAULT_DEPS:class-native = "True"
 
 LDFLAGS:append:class-target:riscv32 = " -Wl,--no-as-needed -latomic -Wl,--as-needed"
 LDFLAGS:append:class-target:mips = " -Wl,--no-as-needed -latomic -Wl,--as-needed"

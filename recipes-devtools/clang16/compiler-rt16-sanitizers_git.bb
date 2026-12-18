@@ -103,8 +103,8 @@ RDEPENDS:${PN}-dev += "${PN}-staticdev"
 
 BBCLASSEXTEND = "native nativesdk"
 
-ALLOW_EMPTY:${PN} = "1"
-ALLOW_EMPTY:${PN}-dev = "1"
+ALLOW_EMPTY:${PN} = "True"
+ALLOW_EMPTY:${PN}-dev = "True"
 
 TOOLCHAIN:forcevariable = "clang16"
 SYSROOT_DIRS:append:class-target = " ${nonarch_libdir}"

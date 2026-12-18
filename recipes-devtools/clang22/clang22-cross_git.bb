@@ -29,4 +29,4 @@ do_install() {
 	ln -sf ${TARGET_PREFIX}clang ${D}${bindir}/${TARGET_PREFIX}clang++
 }
 # clang driver being copied above is already stripped
-INHIBIT_SYSROOT_STRIP = "1"
+INHIBIT_SYSROOT_STRIP = "True"
