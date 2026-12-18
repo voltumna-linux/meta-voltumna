@@ -22,11 +22,11 @@ RRECOMMENDS:${PN} = "\
     perl \
 "
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
-do_compile[noexec] = "1"
+do_compile[noexec] = True
 
 do_install() {
     install -m 755 -D ${S}/${BPN}.sh ${D}${bindir}/${BPN}
