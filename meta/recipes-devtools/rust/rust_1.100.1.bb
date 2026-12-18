@@ -43,7 +43,7 @@ RUST_ALTERNATE_EXE_PATH_NATIVE = "${STAGING_BINDIR_NATIVE}/llvm-config"
 
 # We don't want to use bitbakes vendoring because the rust sources do their
 # own vendoring.
-CARGO_DISABLE_BITBAKE_VENDORING = "1"
+CARGO_DISABLE_BITBAKE_VENDORING = True
 
 # Explicit CARGO_HOME avoids cargo caching in the shared source tree
 CARGO_HOME = "${WORKDIR}/cargo_home"
@@ -259,7 +259,7 @@ do_test_compile () {
     rust_runx build ${S}/src/tools/remote-test-server --target "${RUST_TARGET_SYS}"
 }
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 PACKAGES =+ "${PN}-rustdoc ${PN}-tools-clippy ${PN}-tools-rustfmt ${PN}-src-lib"
 PACKAGES:prepend:class-nativesdk = "${@bb.utils.contains('PACKAGECONFIG', 'rust-analyzer', '${PN}-tools-analyzer ', '', d)}"

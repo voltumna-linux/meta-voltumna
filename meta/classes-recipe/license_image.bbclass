@@ -6,11 +6,11 @@
 
 ROOTFS_LICENSE_DIR = "/usr/share/common-licenses"
 
-# This requires LICENSE_CREATE_PACKAGE=1 to work too
+# This requires LICENSE_CREATE_PACKAGE = True to work too
 COMPLEMENTARY_GLOB[lic-pkgs] = "*-lic"
 
 python() {
-    if not oe.data.typed_value('LICENSE_CREATE_PACKAGE', d):
+    if not d.getBool('LICENSE_CREATE_PACKAGE'):
         features = set(oe.data.typed_value('IMAGE_FEATURES', d))
         if 'lic-pkgs' in features:
             bb.error("'lic-pkgs' in IMAGE_FEATURES but LICENSE_CREATE_PACKAGE not enabled to generate -lic packages")
@@ -64,8 +64,8 @@ def license_create_sdk_manifest(d, sysroot, pkgdata_dir, rootfs):
     import oe.packagedata
     from oe.sdk import sdk_list_installed_packages
 
-    build_images_from_feeds = d.getVar('BUILD_IMAGES_FROM_FEEDS')
-    if build_images_from_feeds == "1":
+    build_images_from_feeds = bb.utils.to_boolean(d.getVar('BUILD_IMAGES_FROM_FEEDS'), False)
+    if build_images_from_feeds:
         return 0
 
     pkg_dic = {}
@@ -87,8 +87,8 @@ python license_create_manifest() {
     import oe.packagedata
     from oe.rootfs import image_list_installed_packages
 
-    build_images_from_feeds = d.getVar('BUILD_IMAGES_FROM_FEEDS')
-    if build_images_from_feeds == "1":
+    build_images_from_feeds = bb.utils.to_boolean(d.getVar('BUILD_IMAGES_FROM_FEEDS'), False)
+    if build_images_from_feeds:
         return 0
 
     pkg_dic = {}

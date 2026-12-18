@@ -10,7 +10,7 @@ BASEVER = "1.2.6"
 
 PV = "${BASEVER}+git"
 
-SRC_URI = "git://git.musl-libc.org/musl;branch=master \
+SRC_URI = "git://git.musl-libc.org/git/musl;protocol=https;branch=master \
            file://0001-Make-dynamic-linker-a-relative-symlink-to-libc.patch \
            file://0002-ldso-Use-syslibdir-and-libdir-as-default-pathes-to-l.patch \
            file://0003-tools-version.sh-fall-back-to-VERSION-when-git-descr.patch \
@@ -104,7 +104,7 @@ INSANE_SKIP:${PN}-dev = "staticdev"
 INSANE_SKIP:${PN} = "libdir"
 
 # Avoid loop dependencies between /bin/sh and libc.so
-SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN} = "1"
+SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN} = True
 do_package[vardeps] += "SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN}"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True

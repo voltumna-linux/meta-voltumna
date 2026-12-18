@@ -1047,7 +1047,7 @@ def get_recipe_upstream_version(rd, stable_upgrade=False):
         ru['datetime'] = datetime.now()
     else:
         ud = bb.fetch.FetchData(src_uri, rd)
-        if rd.getVar("UPSTREAM_CHECK_COMMITS") == "1":
+        if rd.getBool("UPSTREAM_CHECK_COMMITS"):
             if stable_upgrade:
                 # UPSTREAM_CHECK_COMMITS recipes only track git HEAD, not a
                 # version number, so there's no way to filter for a "stable"
@@ -1094,7 +1094,7 @@ def _get_recipe_upgrade_status(data, stable_upgrade):
     pn = data.getVar('PN')
     cur_ver = uv['current_version']
 
-    upstream_version_unknown = data.getVar('UPSTREAM_VERSION_UNKNOWN')
+    upstream_version_unknown = data.getBool('UPSTREAM_VERSION_UNKNOWN')
     if not uv['version']:
         status = "UNKNOWN" if upstream_version_unknown else "UNKNOWN_BROKEN"
     else:

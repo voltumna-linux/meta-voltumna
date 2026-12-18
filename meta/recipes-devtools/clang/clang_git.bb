@@ -80,13 +80,13 @@ EXTRA_OECMAKE += "-DLLVM_ENABLE_ASSERTIONS=OFF \
 # ("operand out of range" from gas); use the heuristic ranking instead.
 EXTRA_OECMAKE:append:powerpc = " -DCLANGD_DECISION_FOREST=OFF"
 
-CLANG_ENABLE_TESTSUITE ??= "0"
+CLANG_ENABLE_TESTSUITE ??= False
 CLANG_TESTSUITE_FLAGS = "\
                   -DCLANG_INCLUDE_TESTS=ON \
                   -DLLVM_INCLUDE_TESTS=ON \
 "
 
-EXTRA_OECMAKE:append:class-target = " ${@bb.utils.contains('CLANG_ENABLE_TESTSUITE', '1', d.getVar('CLANG_TESTSUITE_FLAGS'), '', d)}"
+EXTRA_OECMAKE:append:class-target = " ${@d.getVar('CLANG_TESTSUITE_FLAGS') if bb.utils.to_boolean(d.getVar('CLANG_ENABLE_TESTSUITE'), False) else ''}"
 
 DEPENDS = "llvm-tblgen-native llvm-native llvm binutils zlib zstd libffi libxml2 libxml2-native"
 DEPENDS:append:class-target = " ${@bb.utils.contains('TC_CXX_RUNTIME', 'llvm', 'compiler-rt libcxx', '', d)}"
@@ -107,7 +107,7 @@ clang_lit_target_python() {
 }
 
 do_configure:append:class-target() {
-    if [ "${CLANG_ENABLE_TESTSUITE}" = "1" ]; then
+    if [ "${@bb.utils.to_boolean(d.getVar('CLANG_ENABLE_TESTSUITE'), False)}" = "True" ]; then
         clang_lit_target_python
     fi
 }
@@ -115,6 +115,14 @@ do_configure:append:class-target() {
 do_install:append() {
     oe_multilib_header clang/Config/config.h
 }
+
+# Options for the target clang to use by default, from a config file for
+# its default triple. On RISC-V, the ABI also depends on the tune: the
+# no-float tunes use ilp32/lp64, which clang's default (ilp32d/lp64d)
+# doesn't match
+CLANG_TUNE_CONFIG ?= ""
+CLANG_TUNE_CONFIG:riscv32:class-target ?= "${TUNE_CCARGS}"
+CLANG_TUNE_CONFIG:riscv64:class-target ?= "${TUNE_CCARGS}"
 
 do_install:append:class-target () {
     if [ -n "${LLVM_LIBDIR_SUFFIX}" ]; then
@@ -127,6 +135,9 @@ do_install:append:class-target () {
         llvm-addr2line llvm-dwp llvm-size llvm-strings llvm-cov; do
         ln -sf $t ${D}${bindir}/${TARGET_PREFIX}$t
     done
+    if [ -n "${CLANG_TUNE_CONFIG}" ]; then
+        echo "${CLANG_TUNE_CONFIG}" > ${D}${bindir}/${TARGET_SYS}.cfg
+    fi
 }
 
 do_install:append:class-nativesdk () {

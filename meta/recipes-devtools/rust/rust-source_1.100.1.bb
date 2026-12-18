@@ -53,10 +53,10 @@ B = "${WORKDIR}/build"
 # snapshot URL resolution in rust-snapshot.inc.
 RUST_BUILD_ARCH = "${@{'ppc': 'powerpc', 'ppc64': 'powerpc64', 'ppc64le': 'powerpc64le', 'riscv64': 'riscv64gc'}.get(d.getVar('BUILD_ARCH'), d.getVar('BUILD_ARCH'))}"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 addtask do_update_snapshot after do_patch
-do_update_snapshot[nostamp] = "1"
+do_update_snapshot[nostamp] = True
 
 # Run with `bitbake rust-source-${PV} -c update_snapshot` to update `rust-snapshot.inc`
 # with the checksums for the rust snapshot associated with this rustc-src tarball.

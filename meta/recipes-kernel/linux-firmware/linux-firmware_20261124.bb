@@ -429,7 +429,7 @@ SRC_URI[sha256sum] = "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70e
 
 inherit allarch
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 PACKAGECONFIG ??= ""
 PACKAGECONFIG[deduplicate] = ",,rdfind-native"
@@ -595,6 +595,7 @@ PACKAGES =+ "${PN}-amphion-vpu-license ${PN}-amphion-vpu \
              ${PN}-carl9170 \
              ${PN}-qcom-qcm2290-wifi ${PN}-qcom-qrb4210-wifi ${PN}-qcom-sdm845-modem \
              ${PN}-qcom-shikra-wifi \
+             ${PN}-qcom-qcm6490-wifi ${PN}-qcom-sc7280-wifi \
              ${PN}-ar3k-license ${PN}-ar3k \
              ${PN}-ath10k-license ${PN}-ath10k \
              ${PN}-ath10k-qca4019 \
@@ -701,6 +702,13 @@ PACKAGES =+ "${PN}-amphion-vpu-license ${PN}-amphion-vpu \
              ${PN}-qcom-aic100 ${PN}-qcom-qdu100 \
              ${PN}-qcom-venus-1.8 ${PN}-qcom-venus-4.2 ${PN}-qcom-venus-5.2 ${PN}-qcom-venus-5.4 ${PN}-qcom-venus-6.0 \
              ${PN}-qcom-vpu \
+             ${PN}-qcom-vpu-ar50lt-p1 \
+             ${PN}-qcom-vpu-20-p1 ${PN}-qcom-vpu-20-p4 \
+             ${PN}-qcom-vpu-30-p1 ${PN}-qcom-vpu-30-p4 \
+             ${PN}-qcom-vpu-33-p2 ${PN}-qcom-vpu-33-p4 \
+             ${PN}-qcom-vpu-35-p4 ${PN}-qcom-vpu-36-p4 \
+             ${PN}-qcom-vpu-40-p1 ${PN}-qcom-vpu-40-p2 \
+             ${PN}-qcom-vpu-50-p2 \
              ${PN}-qcom-adreno-a2xx ${PN}-qcom-adreno-a3xx ${PN}-qcom-adreno-a4xx ${PN}-qcom-adreno-a530 \
              ${PN}-qcom-adreno-a612 ${PN}-qcom-adreno-a623 ${PN}-qcom-adreno-a630 ${PN}-qcom-adreno-a640 \
              ${PN}-qcom-adreno-a650 ${PN}-qcom-adreno-a660 ${PN}-qcom-adreno-a663 \
@@ -723,7 +731,7 @@ PACKAGES =+ "${PN}-amphion-vpu-license ${PN}-amphion-vpu \
              ${PN}-qcom-nord-qupv3fw ${PN}-qcom-nord-soccp \
              ${PN}-qcom-qcm2290-adreno ${PN}-qcom-qcm2290-audio ${PN}-qcom-qcm2290-modem \
              ${PN}-qcom-qcm6490-adreno ${PN}-qcom-qcm6490-audio ${PN}-qcom-qcm6490-compute \
-             ${PN}-qcom-qcm6490-ipa ${PN}-qcom-qcm6490-wifi ${PN}-qcom-qcm6490-qupv3fw \
+             ${PN}-qcom-qcm6490-ipa ${PN}-qcom-qcm6490-qupv3fw \
              ${PN}-qcom-qcs615-adreno ${PN}-qcom-qcs615-audio \
              ${PN}-qcom-qcs615-compute ${PN}-qcom-qcs615-qupv3fw \
              ${PN}-qcom-qcs6490-radxa-dragon-q6a-audio ${PN}-qcom-qcs6490-radxa-dragon-q6a-compute \
@@ -993,7 +1001,7 @@ FILES:${PN}-ath10k-qca9984 = "${firmwaredir}/ath10k/QCA9984"
 FILES:${PN}-ath10k-qca99x0 = "${firmwaredir}/ath10k/QCA99X0"
 FILES:${PN}-ath10k-wcn3990 = "${firmwaredir}/ath10k/WCN3990"
 # -ath10k is a virtual package that depends upon all ath10k packages.
-ALLOW_EMPTY:${PN}-ath10k = "1"
+ALLOW_EMPTY:${PN}-ath10k = True
 
 FILES:${PN}-ath11k-ipq5018 = "${firmwaredir}/ath11k/IPQ5018"
 FILES:${PN}-ath11k-ipq6018 = "${firmwaredir}/ath11k/IPQ6018"
@@ -1005,14 +1013,14 @@ FILES:${PN}-ath11k-qcn9074 = "${firmwaredir}/ath11k/QCN9074"
 FILES:${PN}-ath11k-wcn6750 = "${firmwaredir}/ath11k/WCN6750"
 FILES:${PN}-ath11k-wcn6855 = "${firmwaredir}/ath11k/WCN6855"
 # -ath11k is a virtual package that depends upon all ath11k packages.
-ALLOW_EMPTY:${PN}-ath11k = "1"
+ALLOW_EMPTY:${PN}-ath11k = True
 
 FILES:${PN}-ath12k-ipq5424 = "${firmwaredir}/ath12k/IPQ5424"
 FILES:${PN}-ath12k-qcc2072 = "${firmwaredir}/ath12k/QCC2072"
 FILES:${PN}-ath12k-qcn9274 = "${firmwaredir}/ath12k/QCN9274"
 FILES:${PN}-ath12k-wcn7850 = "${firmwaredir}/ath12k/WCN7850"
 # -ath12k is a virtual package that depends upon all ath12k packages.
-ALLOW_EMPTY:${PN}-ath12k = "1"
+ALLOW_EMPTY:${PN}-ath12k = True
 
 FILES:${PN}-aic-license = "${firmwaredir}/LICENSE.aic"
 FILES:${PN}-aic-aic8800d80 = "${firmwaredir}/aic/aic8800d80/*"
@@ -1131,7 +1139,7 @@ FILES:${PN}-qca-wcn7850 = " \
   ${firmwaredir}/qca/hmtnv20.b202* \
   ${firmwaredir}/qca/hmtnv20.bin* \
 "
-ALLOW_EMPTY:${PN}-qca = "1"
+ALLOW_EMPTY:${PN}-qca = True
 
 RDEPENDS:${PN}-ar3k += "${PN}-ar3k-license ${PN}-atheros-license"
 RDEPENDS:${PN}-ath10k += "${PN}-ath10k-license"
@@ -1344,10 +1352,10 @@ FILES:${PN}-amdgpu-vega10 = "${firmwaredir}/amdgpu/vega10_*.bin*"
 FILES:${PN}-amdgpu-vega12 = "${firmwaredir}/amdgpu/vega12_*.bin*"
 FILES:${PN}-amdgpu-misc = "${firmwaredir}/amdgpu/*"
 # -amdgpu is a virtual package that depends upon all amdgpu packages.
-ALLOW_EMPTY:${PN}-amdgpu = "1"
+ALLOW_EMPTY:${PN}-amdgpu = True
 # -amdgpu-misc is a catch all package that includes all the amdgpu
 # firmwares that are not already included in other -amdgpu- packages.
-ALLOW_EMPTY:${PN}-amdgpu-misc = "1"
+ALLOW_EMPTY:${PN}-amdgpu-misc = True
 
 RDEPENDS:${PN}-amdgpu += "${PN}-amdgpu-license"
 RDEPENDS:${PN}-amdgpu-aldebaran += "${PN}-amdgpu-license"
@@ -1584,11 +1592,11 @@ FILES:${PN}-nxp8997-common = " \
     ${firmwaredir}/nxp/uartuart8997_bt_v4.bin* \
     ${firmwaredir}/nxp/helper_uart_3000000.bin* \
 "
-ALLOW_EMPTY:${PN}-nxp8997-pcie = "1"
-ALLOW_EMPTY:${PN}-nxp8997-sdio = "1"
+ALLOW_EMPTY:${PN}-nxp8997-pcie = True
+ALLOW_EMPTY:${PN}-nxp8997-sdio = True
 FILES:${PN}-nxp9098-common = "${firmwaredir}/nxp/uartuart9098_bt_v1.bin*"
-ALLOW_EMPTY:${PN}-nxp9098-pcie = "1"
-ALLOW_EMPTY:${PN}-nxp9098-sdio = "1"
+ALLOW_EMPTY:${PN}-nxp9098-pcie = True
+ALLOW_EMPTY:${PN}-nxp9098-sdio = True
 FILES:${PN}-nxpiw416-sdio = "${firmwaredir}/nxp/*iw416*"
 FILES:${PN}-nxpiw610-sdio = "${firmwaredir}/nxp/sd_iw610.bin.se*"
 FILES:${PN}-nxpiw612-sdio = "${firmwaredir}/nxp/uartspi_n61x_v1.bin.se*"
@@ -2326,8 +2334,8 @@ RDEPENDS:${PN}-iwlwifi-misc      = "${PN}-iwlwifi-license"
 # -iwlwifi is a virtual package that depends upon all iwlwifi packages.
 # These are distinct in order to allow the -misc firmwares to be installed
 # without pulling in every other iwlwifi package.
-ALLOW_EMPTY:${PN}-iwlwifi = "1"
-ALLOW_EMPTY:${PN}-iwlwifi-misc = "1"
+ALLOW_EMPTY:${PN}-iwlwifi = True
+ALLOW_EMPTY:${PN}-iwlwifi-misc = True
 
 # Handle package updating for the newly merged iwlwifi groupings
 RPROVIDES:${PN}-iwlwifi-7265 = "${PN}-iwlwifi-7265-8 ${PN}-iwlwifi-7265-9"
@@ -2368,8 +2376,8 @@ RDEPENDS:${PN}-ibt-18      = "${PN}-ibt-license"
 RDEPENDS:${PN}-ibt-20 = "${PN}-ibt-license"
 RDEPENDS:${PN}-ibt-misc    = "${PN}-ibt-license"
 
-ALLOW_EMPTY:${PN}-ibt = "1"
-ALLOW_EMPTY:${PN}-ibt-misc = "1"
+ALLOW_EMPTY:${PN}-ibt = True
+ALLOW_EMPTY:${PN}-ibt-misc = True
 
 LICENSE:${PN}-i915       = "LicenseRef-Firmware-i915"
 LICENSE:${PN}-i915-license = "LicenseRef-Firmware-i915"
@@ -2438,6 +2446,18 @@ LICENSE:${PN}-qcom-venus-5.2 = "LicenseRef-Firmware-qcom"
 LICENSE:${PN}-qcom-venus-5.4 = "LicenseRef-Firmware-qcom"
 LICENSE:${PN}-qcom-venus-6.0 = "LicenseRef-Firmware-qcom"
 LICENSE:${PN}-qcom-vpu = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-ar50lt-p1 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-20-p1 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-20-p4 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-30-p1 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-30-p4 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-33-p2 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-33-p4 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-35-p4 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-36-p4 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-40-p1 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-40-p2 = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-vpu-50-p2 = "LicenseRef-Firmware-qcom"
 LICENSE:${PN}-qcom-adreno-a2xx = "LicenseRef-Firmware-qcom AND LicenseRef-Firmware-qcom-yamato"
 LICENSE:${PN}-qcom-adreno-a3xx = "LicenseRef-Firmware-qcom"
 LICENSE:${PN}-qcom-adreno-a4xx = "LicenseRef-Firmware-qcom"
@@ -2525,6 +2545,7 @@ LICENSE:${PN}-qcom-sa8775p-audio = "LicenseRef-Firmware-qcom-2 AND LicenseRef-Fi
 LICENSE:${PN}-qcom-sa8775p-compute = "LicenseRef-Firmware-qcom-2"
 LICENSE:${PN}-qcom-sa8775p-generalpurpose = "LicenseRef-Firmware-qcom-2"
 LICENSE:${PN}-qcom-sa8775p-qupv3fw = "LicenseRef-Firmware-qcom"
+LICENSE:${PN}-qcom-sc7280-wifi = "LicenseRef-Firmware-qualcommAthos-ath10k"
 LICENSE:${PN}-qcom-sc8280xp-lenovo-x13s-audio = "LicenseRef-Firmware-qcom AND LicenseRef-Firmware-linaro"
 LICENSE:${PN}-qcom-sc8280xp-lenovo-x13s-adreno = "LicenseRef-Firmware-qcom"
 LICENSE:${PN}-qcom-sc8280xp-lenovo-x13s-compute = "LicenseRef-Firmware-qcom"
@@ -2598,11 +2619,20 @@ FILES:${PN}-qcom-venus-4.2 = "${firmwaredir}/qcom/venus-4.2/*"
 FILES:${PN}-qcom-venus-5.2 = "${firmwaredir}/qcom/venus-5.2/*"
 FILES:${PN}-qcom-venus-5.4 = "${firmwaredir}/qcom/venus-5.4/*"
 FILES:${PN}-qcom-venus-6.0 = "${firmwaredir}/qcom/venus-6.0/*"
-FILES:${PN}-qcom-vpu = " \
-    ${firmwaredir}/qcom/vpu/* \
-    ${firmwaredir}/qcom/vpu-1.0/* \
-    ${firmwaredir}/qcom/vpu-2.0/* \
-"
+FILES:${PN}-qcom-vpu-ar50lt-p1 = "${firmwaredir}/qcom/vpu/ar50lt_p1*"
+FILES:${PN}-qcom-vpu-20-p1 = "${firmwaredir}/qcom/vpu/vpu20_p1* ${firmwaredir}/qcom/vpu-2.0/*"
+FILES:${PN}-qcom-vpu-20-p4 = "${firmwaredir}/qcom/vpu/vpu20_p4* ${firmwaredir}/qcom/vpu-1.0/*"
+FILES:${PN}-qcom-vpu-30-p1 = "${firmwaredir}/qcom/vpu/vpu30_p1*"
+FILES:${PN}-qcom-vpu-30-p4 = "${firmwaredir}/qcom/vpu/vpu30_p4*"
+FILES:${PN}-qcom-vpu-33-p2 = "${firmwaredir}/qcom/vpu/vpu33_p2*"
+FILES:${PN}-qcom-vpu-33-p4 = "${firmwaredir}/qcom/vpu/vpu33_p4*"
+FILES:${PN}-qcom-vpu-35-p4 = "${firmwaredir}/qcom/vpu/vpu35_p4*"
+FILES:${PN}-qcom-vpu-36-p4 = "${firmwaredir}/qcom/vpu/vpu36_p4*"
+FILES:${PN}-qcom-vpu-40-p1 = "${firmwaredir}/qcom/vpu/vpu40_p1*"
+FILES:${PN}-qcom-vpu-40-p2 = "${firmwaredir}/qcom/vpu/vpu40_p2*"
+FILES:${PN}-qcom-vpu-50-p2 = "${firmwaredir}/qcom/vpu/vpu50_p2*"
+# -qcom-vpu is a virtual package that depends upon all qcom-vpu packages.
+ALLOW_EMPTY:${PN}-qcom-vpu = "1"
 FILES:${PN}-qcom-adreno-a2xx = "${firmwaredir}/qcom/leia_*.fw* ${firmwaredir}/qcom/yamato_*.fw* ${firmwaredir}/qcom/a2*_*.fw*"
 FILES:${PN}-qcom-adreno-a3xx = "${firmwaredir}/qcom/a3*_*.fw* ${firmwaredir}/a300_*.fw*"
 FILES:${PN}-qcom-adreno-a4xx = "${firmwaredir}/qcom/a4*_*.fw*"
@@ -2700,7 +2730,7 @@ FILES:${PN}-qcom-qcm6490-audio = " \
 "
 FILES:${PN}-qcom-qcm6490-compute = "${firmwaredir}/qcom/qc[ms]6490/cdsp*.*"
 FILES:${PN}-qcom-qcm6490-ipa = "${firmwaredir}/qcom/qcm6490/ipa_fws.mbn*"
-FILES:${PN}-qcom-qcm6490-wifi = "${firmwaredir}/qcom/qc[ms]6490/wpss.mbn*"
+FILES:${PN}-qcom-qcm6490-wifi = "${firmwaredir}/qcom/qc[ms]6490/wpss.mbn* ${firmwaredir}/ath11k/WCN6750/hw1.0/qcm6490/*"
 FILES:${PN}-qcom-qcm6490-qupv3fw = "${firmwaredir}/qcom/qc[ms]6490/qupv3fw.elf*"
 FILES:${PN}-qcom-qcs615-adreno = "${firmwaredir}/qcom/qcs615/a612_zap.mbn*"
 FILES:${PN}-qcom-qcs615-audio = "${firmwaredir}/qcom/qcs615/adsp*.* ${firmwaredir}/qcom/qcs615/TALOS-EVK-tplg.bin*"
@@ -2742,6 +2772,7 @@ FILES:${PN}-qcom-sa8775p-audio = "\
 FILES:${PN}-qcom-sa8775p-compute = "${firmwaredir}/qcom/sa8775p/cdsp*.*"
 FILES:${PN}-qcom-sa8775p-generalpurpose = "${firmwaredir}/qcom/sa8775p/gpdsp*.*"
 FILES:${PN}-qcom-sa8775p-qupv3fw = "${firmwaredir}/qcom/sa8775p/qupv3fw.elf*"
+FILES:${PN}-qcom-sc7280-wifi = "${firmwaredir}/ath11k/WCN6750/hw1.0/sc7280/* ${firmwaredir}/ath11k/WCN6750/hw1.0/wpss.mdt*"
 FILES:${PN}-qcom-sc8280xp-lenovo-x13s-compat = "${firmwaredir}/qcom/LENOVO/21BX"
 FILES:${PN}-qcom-sc8280xp-lenovo-x13s-audio = "${firmwaredir}/qcom/sc8280xp/LENOVO/21BX/*adsp*.* ${firmwaredir}/qcom/sc8280xp/LENOVO/21BX/battmgr.jsn* ${firmwaredir}/qcom/sc8280xp/LENOVO/21BX/audioreach-tplg.bin* ${firmwaredir}/qcom/sc8280xp/SC8280XP-LENOVO-X13S-tplg.bin*"
 FILES:${PN}-qcom-sc8280xp-lenovo-x13s-adreno = "${firmwaredir}/qcom/sc8280xp/LENOVO/21BX/qcdxkmsuc8280.mbn*"
@@ -2867,6 +2898,18 @@ RDEPENDS:${PN}-qcom-venus-5.2 = "${PN}-qcom-license"
 RDEPENDS:${PN}-qcom-venus-5.4 = "${PN}-qcom-license"
 RDEPENDS:${PN}-qcom-venus-6.0 = "${PN}-qcom-license"
 RDEPENDS:${PN}-qcom-vpu = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-ar50lt-p1 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-20-p1 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-20-p4 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-30-p1 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-30-p4 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-33-p2 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-33-p4 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-35-p4 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-36-p4 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-40-p1 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-40-p2 = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-vpu-50-p2 = "${PN}-qcom-license"
 RDEPENDS:${PN}-qcom-adreno-a2xx = "${PN}-qcom-license ${PN}-qcom-yamato-license"
 RDEPENDS:${PN}-qcom-adreno-a3xx = "${PN}-qcom-license"
 RDEPENDS:${PN}-qcom-adreno-a4xx = "${PN}-qcom-license"
@@ -2933,7 +2976,7 @@ RPROVIDES:${PN}-qcom-qcm6490-audio = "${PN}-qcom-qcs6490-audio"
 RDEPENDS:${PN}-qcom-qcm6490-compute = "${PN}-qcom-license"
 RPROVIDES:${PN}-qcom-qcm6490-compute = "${PN}-qcom-qcs6490-compute"
 RDEPENDS:${PN}-qcom-qcm6490-ipa = "${PN}-qcom-license"
-RDEPENDS:${PN}-qcom-qcm6490-wifi = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-qcm6490-wifi = "${PN}-qcom-license ${PN}-ath11k-wcn6750"
 RPROVIDES:${PN}-qcom-qcm6490-wifi = "${PN}-qcom-qcs6490-wifi"
 RDEPENDS:${PN}-qcom-qcm6490-qupv3fw = "${PN}-qcom-license"
 RDEPENDS:${PN}-qcom-qcs615-adreno = "${PN}-qcom-license"
@@ -2960,6 +3003,7 @@ RDEPENDS:${PN}-qcom-sa8775p-audio = "${PN}-qcom-2-license ${PN}-linaro-license"
 RDEPENDS:${PN}-qcom-sa8775p-compute = "${PN}-qcom-2-license"
 RDEPENDS:${PN}-qcom-sa8775p-generalpurpose = "${PN}-qcom-2-license"
 RDEPENDS:${PN}-qcom-sa8775p-qupv3fw = "${PN}-qcom-license"
+RDEPENDS:${PN}-qcom-sc7280-wifi = "${PN}-ath10k-license ${PN}-ath11k-wcn6750"
 RDEPENDS:${PN}-qcom-sc8280xp-lenovo-x13s-audio = "${PN}-qcom-license ${PN}-linaro-license"
 RDEPENDS:${PN}-qcom-sc8280xp-lenovo-x13s-adreno = "${PN}-qcom-license"
 RDEPENDS:${PN}-qcom-sc8280xp-lenovo-x13s-compute = "${PN}-qcom-license"
@@ -3928,7 +3972,7 @@ LICENSE:${PN} = "\
 # them all in.  To that end, we do want any files to be part of the
 # linux-firmware package.  So set it to "".  Do not change this.
 FILES:${PN} = ""
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 FILES:${PN}-license += "${firmwaredir}/LICEN*"
 RDEPENDS:${PN} += "${PN}-license"
@@ -3941,6 +3985,7 @@ RDEPENDS:${PN} += "${PN}-whence-license"
 # Make linux-firmware-ath11k depend on all of the split-out ath11k packages.
 # Make linux-firmware-ath12k depend on all of the split-out ath12k packages.
 # Make linux-firmware-qca depend on all of the split-out qca packages.
+# Make linux-firmware-qcom-vpu depend on all of the split-out qcom-vpu packages.
 # Make linux-firmware-amdgpu depend on all of the split-out amdgpu packages.
 python populate_packages:prepend () {
     firmware_pkgs = oe.utils.packages_filter_out_system(d)
@@ -3963,6 +4008,9 @@ python populate_packages:prepend () {
 
     qca_pkgs = filter(lambda x: x.find('-qca-') != -1, firmware_pkgs)
     d.appendVar('RRECOMMENDS:linux-firmware-qca', ' ' + ' '.join(qca_pkgs))
+
+    vpu_pkgs = filter(lambda x: x.find('-qcom-vpu-') != -1, firmware_pkgs)
+    d.appendVar('RRECOMMENDS:linux-firmware-qcom-vpu', ' ' + ' '.join(vpu_pkgs))
 
     amdgpu_pkgs = filter(lambda x: x.find('-amdgpu-') != -1, firmware_pkgs)
     d.appendVar('RRECOMMENDS:linux-firmware-amdgpu', ' ' + ' '.join(amdgpu_pkgs))

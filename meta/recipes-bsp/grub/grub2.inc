@@ -18,12 +18,13 @@ SRC_URI = "https://gitlab.freedesktop.org/api/v4/projects/26558/packages/generic
            file://0002-grub-module-explicitly-keeps-symbole-.module_license.patch \
            file://0003-grub.d-10_linux.in-add-oe-s-kernel-name.patch \
            file://0001-Revert-arm64-Limit-memory-allocations-to-4GB-boundar.patch \
+           file://CVE-2026-103945.patch \
 "
 
 SRC_URI[sha256sum] = "f0db0104927df0b9a48bc41b735c702936190d17eb2d73d3018fa77474a0cabe"
 
 UPSTREAM_CHECK_URI = "https://gitlab.freedesktop.org/gnu-grub/grub/-/tags"
-UPSTREAM_CHECK_REGEX = "grub-(?P<pver>\d+(\.\d+)+)"
+UPSTREAM_CHECK_REGEX = "grub-(?P<pver>\d+(\.\d+)+)$"
 
 CVE_STATUS[CVE-2019-14865] = "not-applicable-platform: applies only to RHEL"
 CVE_STATUS[CVE-2023-4001]  = "not-applicable-platform: Applies only to RHEL/Fedora"

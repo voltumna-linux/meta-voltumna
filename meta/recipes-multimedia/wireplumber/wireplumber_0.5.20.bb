@@ -35,7 +35,7 @@ EXTRA_OEMESON += " \
 
 PACKAGECONFIG ??= " dbus \
     ${@bb.utils.contains('DISTRO_FEATURES', 'systemd', 'systemd systemd-system-service systemd-user-service', '', d)} \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'test', '', d)} \
+    ${@'test' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 
 PACKAGECONFIG[systemd] = "-Dsystemd=enabled,-Dsystemd=disabled,systemd"
@@ -107,7 +107,7 @@ python set_dynamic_metapkg_rdepends () {
     wp_module_pn = base_pn + '-modules'
     wp_module_metapkg =  wp_module_pn + '-meta'
 
-    d.setVar('ALLOW_EMPTY:' + wp_module_metapkg, "1")
+    d.setVar('ALLOW_EMPTY:' + wp_module_metapkg, True)
     d.setVar('FILES:' + wp_module_metapkg, "")
 
     blacklist = [ wp_module_pn, wp_module_metapkg ]
@@ -177,6 +177,6 @@ FILES:${PN}-modules = ""
 RRECOMMENDS:${PN}-modules += "${PN}-modules-meta"
 
 FILES:${PN}-ptest += "${datadir}/wireplumber/scripts/lib/test-utils.lua ${datadir}/wireplumber/scripts/lib/suspend-test-utils.lua ${datadir}/wireplumber/scripts/testlib.lua"
-RDEPENDS:${PN}-ptest += "${MLPREFIX}pipewire-modules-protocol-native ${PN}-scripts \
+RDEPENDS:${PN}-ptest += "${MLPREFIX}libpipewire ${PN}-scripts \
     ${@'dbus' if d.getVar('WP_DBUS_TESTS') == 'true' else ''} \
 "

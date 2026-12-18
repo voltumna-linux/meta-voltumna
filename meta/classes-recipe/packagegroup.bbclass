@@ -38,7 +38,7 @@ python () {
                     for suffix in types]
         d.setVar('PACKAGES', ' '.join(packages))
     for pkg in packages:
-        d.setVar('ALLOW_EMPTY:%s' % pkg, '1')
+        d.setVar('ALLOW_EMPTY:%s' % pkg, True)
 }
 
 # We don't want to look at shared library dependencies for the
@@ -57,7 +57,7 @@ deltask do_populate_sysroot
 do_create_runtime_spdx[deptask] = "do_create_spdx"
 do_create_runtime_spdx[rdeptask] = ""
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 python () {
     if bb.data.inherits_class('nativesdk', d):
