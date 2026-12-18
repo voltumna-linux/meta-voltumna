@@ -856,8 +856,7 @@ def build_environment(d):
     """
     import bb.data
     for var in bb.data.keys(d):
-        export = d.getVarFlag(var, "export", False)
-        if export:
+        if d.getBoolFlag(var, "export", False):
             os.environ[var] = d.getVar(var) or ""
 
 def _check_unsafe_delete_path(path):
@@ -1287,10 +1286,16 @@ def to_boolean(string, default=None):
     -  ``default``: default return value if the input ``string`` is ``None``,
        ``0``, ``False`` or an empty string.
 
+    If ``string`` is already a boolean (e.g. a variable assigned with an
+    unquoted ``True`` or ``False`` in metadata), it is returned unchanged.
+
     Returns ``True`` if the string is one of "y", "yes", "1", "true", ``False``
     if the string is one of "n", "no", "0", or "false". Return ``default`` if
     the input ``string`` is ``None``, ``0``, ``False`` or an empty string.
     """
+    if isinstance(string, bool):
+        return string
+
     if not string:
         return default
 
