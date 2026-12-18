@@ -10,7 +10,7 @@ SRCREV = "e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e"
 PE = "1"
 
 # Releases are tagged by date (vYYYY-MM-DD-unicodeNN_N) without the font version
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_VERSION_UNKNOWN = True
 UPSTREAM_CHECK_GITTAGREGEX = "^v(?P<pver>\d{4}-\d{2}-\d{2})-unicode"
 
 PACKAGES =+ "${PN}-color ${PN}-color-noflags ${PN}-colrv1 ${PN}-colrv1-noflags"
@@ -24,7 +24,7 @@ FILES:${PN}-color-noflags = "${datadir}/fonts/truetype/NotoColorEmoji-noflags.tt
 FILES:${PN}-colrv1 = "${datadir}/fonts/truetype/Noto-COLRv1.ttf"
 FILES:${PN}-colrv1-noflags = "${datadir}/fonts/truetype/Noto-COLRv1-noflags.ttf"
 
-do_compile[noexec] = "1"
+do_compile[noexec] = True
 
 # Only the 2D fonts; 3D/fonts holds Git LFS pointers
 do_install() {

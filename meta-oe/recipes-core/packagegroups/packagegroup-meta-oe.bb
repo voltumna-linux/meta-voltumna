@@ -197,6 +197,7 @@ RDEPENDS:packagegroup-meta-oe-core:remove:riscv64 = "safec"
 RDEPENDS:packagegroup-meta-oe-core:remove:riscv32 = "safec"
 
 RDEPENDS:packagegroup-meta-oe-crypto = "\
+    agec \
     botan \
     cryptsetup \
     fsverity-utils \
@@ -242,6 +243,7 @@ RDEPENDS:packagegroup-meta-oe-devtools = "\
     debootstrap \
     dmalloc \
     ${@bb.utils.contains("PACKAGE_CLASSES", "package_rpm", "dnf-plugin-tui", "", d)} \
+    fatrace \
     flatbuffers \
     ${@bb.utils.contains("DISTRO_FEATURES", "x11", "geany-plugins geany", "", d)} \
     giflib \
@@ -413,6 +415,7 @@ RDEPENDS:packagegroup-meta-oe-extended = "\
     smartmontools \
     s-nail \
     snappy \
+    stdbuf \
     tipcutils \
     tiptop \
     tmate \
@@ -977,4 +980,4 @@ RDEPENDS:packagegroup-meta-oe-fortran-packages = "\
 
 # rsyslog conflicts with syslog-ng so its not included here
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
