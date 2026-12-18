@@ -32,9 +32,9 @@ do_install:append:class-native() {
 
 INSANE_SKIP:${PN} = "buildpaths"
 
-DEBIAN_NOAUTONAME:${PN} = "1"
-DEBIAN_NOAUTONAME:${PN}-dbg = "1"
-DEBIAN_NOAUTONAME:${PN}-dev = "1"
-DEBIAN_NOAUTONAME:${PN}-src = "1"
+DEBIAN_NOAUTONAME:${PN} = "True"
+DEBIAN_NOAUTONAME:${PN}-dbg = "True"
+DEBIAN_NOAUTONAME:${PN}-dev = "True"
+DEBIAN_NOAUTONAME:${PN}-src = "True"
 
 BBCLASSEXTEND = "native nativesdk"

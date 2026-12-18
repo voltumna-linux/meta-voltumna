@@ -25,15 +25,15 @@ EXTRA_OECMAKE = "\
         -DCCACHE_ALLOWED=FALSE \
 "
 
-DEBIAN_NOAUTONAME:${PN} = "1"
-DEBIAN_NOAUTONAME:${PN}-bin = "1"
-DEBIAN_NOAUTONAME:${PN}-dbg = "1"
-DEBIAN_NOAUTONAME:${PN}-dev = "1"
-DEBIAN_NOAUTONAME:${PN}-src = "1"
+DEBIAN_NOAUTONAME:${PN} = "True"
+DEBIAN_NOAUTONAME:${PN}-bin = "True"
+DEBIAN_NOAUTONAME:${PN}-dbg = "True"
+DEBIAN_NOAUTONAME:${PN}-dev = "True"
+DEBIAN_NOAUTONAME:${PN}-src = "True"
 
 PACKAGES =+ "${PN}-bin"
 FILES:${PN}-bin = "${bindir}/*"
 
 BBCLASSEXTEND = "native nativesdk"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = "True"

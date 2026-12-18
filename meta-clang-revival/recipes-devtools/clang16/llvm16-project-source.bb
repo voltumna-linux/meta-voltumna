@@ -7,4 +7,4 @@ HOMEPAGE = "https://github.com/llvm/llvm-project"
 require llvm-project-source.inc
 require common-clang.inc
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = "True"

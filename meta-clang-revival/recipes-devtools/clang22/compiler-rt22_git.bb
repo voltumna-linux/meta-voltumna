@@ -19,7 +19,7 @@ LIC_FILES_CHKSUM = "\
     file://libunwind/LICENSE.TXT;md5=f66970035d12f196030658b11725e1a1 \
 "
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = "True"
 
 DEPENDS:append:class-target = " virtual/cross-c++ ${MLPREFIX}clang22-cross-${TARGET_ARCH} virtual/${MLPREFIX}libc libcxx22-native compiler-rt22-native"
 DEPENDS:append:class-nativesdk = " virtual/cross-c++ clang22-native clang22-crosssdk-${SDK_SYS}"

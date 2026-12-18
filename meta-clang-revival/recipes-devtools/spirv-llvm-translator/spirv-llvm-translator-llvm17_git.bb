@@ -7,7 +7,7 @@ SRC_URI = "git://github.com/KhronosGroup/SPIRV-LLVM-Translator;protocol=https;br
            "
 
 PV = "17.0.20"
-SRCREV = "9cfd7296dc81df56ec76a71d37a201c5a45860b4"
+SRCREV = "cbe055dc4bd43d75e0d5a8d1c23475ae5deee306"
 
 DEPENDS = "spirv-headers spirv-tools spirv-tools-native clang17"
 
@@ -27,15 +27,15 @@ EXTRA_OECMAKE = "\
         -DCCACHE_ALLOWED=FALSE \
 "
 
-DEBIAN_NOAUTONAME:${PN} = "1"
-DEBIAN_NOAUTONAME:${PN}-bin = "1"
-DEBIAN_NOAUTONAME:${PN}-dbg = "1"
-DEBIAN_NOAUTONAME:${PN}-dev = "1"
-DEBIAN_NOAUTONAME:${PN}-src = "1"
+DEBIAN_NOAUTONAME:${PN} = "True"
+DEBIAN_NOAUTONAME:${PN}-bin = "True"
+DEBIAN_NOAUTONAME:${PN}-dbg = "True"
+DEBIAN_NOAUTONAME:${PN}-dev = "True"
+DEBIAN_NOAUTONAME:${PN}-src = "True"
 
 PACKAGES =+ "${PN}-bin"
 FILES:${PN}-bin = "${bindir}/*"
 
 BBCLASSEXTEND = "native nativesdk"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = "True"
