@@ -1,17 +1,18 @@
 include dpdk.inc
 
-SRC_URI += " file://0001-config-meson-get-cpu_instruction_set-from-meson-opti.patch"
+SRC_URI += " file://0001-config-meson-get-cpu_instruction_set-from-meson-opti.patch \
+             file://0001-Add-new-tracepoint-function-for-type-time_t.patch"
 
 STABLE = "-stable"
-BRANCH = "25.11"
-SRCREV = "4f6640ffddd528599c3cb8a62a701a1e4637f046"
+BRANCH = "23.11"
+SRCREV = "c2f9aa4c7f421c4a21d6e70b275b22544a259128"
 
 PACKAGES =+ "${PN}-examples ${PN}-tools"
 
 FILES:${PN} += " ${bindir}/dpdk-testpmd \
 		 ${bindir}/dpdk-proc-info \
 		 ${libdir}/*.so* \
-		 ${libdir}/dpdk/pmds-26.0/*.so* \
+		 ${libdir}/dpdk/pmds-24.0/*.so* \
 		 "
 FILES:${PN}-examples = " \
 	${prefix}/share/dpdk/examples/* \
