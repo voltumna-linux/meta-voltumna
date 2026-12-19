@@ -67,6 +67,11 @@ SRC_URI = "\
         file://CVE-2026-17106_p2.patch;patchdir=src/import \
         file://CVE-2026-115538.patch;patchdir=src/import \
         file://CVE-2026-115539.patch;patchdir=src/import \
+        file://CVE-2026-135124_p1.patch;patchdir=src/import \
+        file://CVE-2026-135124_p2.patch;patchdir=src/import \
+        file://CVE-2026-135124_p3.patch;patchdir=src/import \
+        file://CVE-2026-61801.patch;patchdir=src/import \
+        file://CVE-2026-135844_CVE-2026-61801.patch;patchdir=src/import \
 	"
 
 DOCKER_COMMIT = "${SRCREV_moby}"
