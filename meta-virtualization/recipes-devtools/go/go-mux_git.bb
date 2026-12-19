@@ -14,8 +14,8 @@ PV = "1.8.1+git"
 
 inherit meta-virt-depreciated-warning
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 do_install() {
 	install -d ${D}${prefix}/local/go/src/${PKG_NAME}

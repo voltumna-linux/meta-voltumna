@@ -6,7 +6,5 @@ inherit go-mod-vcs
 
 # Module metadata for cache building (one module per line)
 GO_MODULE_CACHE_DATA = '[\
-{"module":"k8s.io/api","version":"v0.36.2","vcs_hash":"d6f58ee41fd88a681aae8cfe87189322eb16ab1d63b42c98eeb2ca2ab78d303c","timestamp":"2026-06-12T12:38:38Z","subdir":"","vcs_ref":"refs/tags/v0.36.2"},\
-{"module":"k8s.io/apimachinery","version":"v0.36.2","vcs_hash":"5cc142d3c691724275968d344e34dc32bd1397b39d7fdb33e34150bb61373a73","timestamp":"2026-06-12T12:17:04Z","subdir":"","vcs_ref":"refs/tags/v0.36.2"},\
-{"module":"k8s.io/client-go","version":"v0.36.2","vcs_hash":"0f9d91f0992e374c1303906e798f5f39027fb044c19c3188288d2decd3371c1d","timestamp":"2026-06-12T13:09:41Z","subdir":"","vcs_ref":"refs/tags/v0.36.2"},\
-{"module":"k8s.io/kube-openapi","version":"v0.0.0-20260317180543-43fb72c5454a","vcs_hash":"c4776d3270619d643b86281ee67567cfe818b8f85b504d65b418f8f01b237bda","timestamp":"2026-03-17T18:05:43Z","subdir":"","vcs_ref":""}]'
+{"module":"k8s.io/api","version":"v0.37.3","vcs_hash":"40091a0d6995aeeb9df3efe6bf61fab683b8d40275ec37522f1e330c060e9062","timestamp":"2026-11-25T16:58:09Z","subdir":"","vcs_ref":"refs/tags/v0.37.3"},\
+{"module":"k8s.io/apimachinery","version":"v0.37.3","vcs_hash":"70c5c1e34ffbf1a17b427d6a7ed850b7d3fde9c0817876efd69f7be60336bfd2","timestamp":"2026-11-25T16:44:26Z","subdir":"","vcs_ref":"refs/tags/v0.37.3"}]'

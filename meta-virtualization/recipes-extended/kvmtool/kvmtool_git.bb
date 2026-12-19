@@ -9,15 +9,15 @@ do_configure[depends] += "virtual/kernel:do_shared_workdir"
 
 inherit kernel-arch
 
-SRC_URI = "git://git.kernel.org/pub/scm/linux/kernel/git/will/kvmtool.git;branch=master \
+SRC_URI = "git://git.kernel.org/pub/scm/linux/kernel/git/will/kvmtool.git;branch=master;protocol=https \
            file://external-crosscompiler.patch \
            file://0001-kvmtool-9p-fixed-compilation-error.patch \
            file://0002-kvmtool-add-EXTRA_CFLAGS-variable.patch \
            file://0003-kvmtool-Werror-disabled.patch \
            "
 
-SRCREV = "f67bc0bdae9433a9cfd05e65ea2c1bb6102566d9"
-PV = "6.18.0+git"
+SRCREV = "4b4aceb1dae7f75c22b53d36a2f021f2a88ebeec"
+PV = "7.2.0+git"
 
 EXTRA_OEMAKE = 'V=1 EXTRA_CFLAGS="-I${STAGING_KERNEL_BUILDDIR}/include/generated -I${STAGING_KERNEL_BUILDDIR}/arch/${ARCH}/include/generated"'
 

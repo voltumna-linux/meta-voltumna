@@ -13,7 +13,7 @@ DEPENDS += "glib-2.0 libvirt libvirt-glib python3-docutils-native"
 SRC_URI = "git://gitlab.com/libvirt/libvirt-dbus.git;nobranch=1;protocol=https"
 
 PV = "1.4.1+git"
-SRCREV = "d1c49c2e3616249d1c88cd52fa0deb3e6d0e588f"
+SRCREV = "22f4e485356d5ab075e5e3f018d2d7a168e70b0f"
 
 inherit meson pkgconfig
 

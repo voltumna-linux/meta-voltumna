@@ -303,10 +303,10 @@ without the BBMASK that blocks OCI tooling like umoci.
 bitbake mc:container-x86-64:container-base
 
 # Multi-arch OCI Image Index (aarch64 + x86_64)
-bitbake container-base-multiarch
+bitbake container-image-multiarch-container-base
 
 # Import into vdkr (auto-selects host platform)
-vdkr vimport tmp/deploy/images/*/container-base-multiarch-multiarch-oci container-base:latest
+vdkr vimport tmp/deploy/images/*/container-image-multiarch-container-base-multiarch-oci container-base:latest
 ```
 
 ### Custom Multi-Arch Recipes

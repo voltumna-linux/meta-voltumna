@@ -48,7 +48,7 @@ inherit go goarch go-mod-discovery systemd
 
 COMPATIBLE_HOST = "^(?!mips).*"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
 	cd ${S}/src/import

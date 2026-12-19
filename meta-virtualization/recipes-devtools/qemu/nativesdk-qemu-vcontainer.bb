@@ -17,7 +17,7 @@ SUMMARY = "Minimal QEMU for vcontainer tools"
 DESCRIPTION = "QEMU built without OpenGL/virglrenderer for use in vcontainer \
                standalone tarballs. Avoids pulling in mesa/llvm/clang."
 
-# Dynamically discover QEMU version from oe-core (same pattern as busybox-initrd.bb)
+# Dynamically discover QEMU version from oe-core
 def get_qemu_pv(d):
     import os
     import re

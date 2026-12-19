@@ -7,5 +7,7 @@ inherit go-mod-vcs
 # Module metadata for cache building (one module per line)
 GO_MODULE_CACHE_DATA = '[\
 {"module":"github.com/containerd/continuity","version":"v0.4.5","vcs_hash":"ef286b146362aa5da58f9ef4e88323a32e1ea45eda78c6d484875972ce0a81e0","timestamp":"2024-10-30T04:18:59Z","subdir":"","vcs_ref":"refs/tags/v0.4.5"},\
-{"module":"github.com/containerd/log","version":"v0.1.0","vcs_hash":"697be36d9b8a0eb34f8591d0f69b6d596e1e9341b5944ebf81ddd334b1907bc6","timestamp":"2023-09-09T00:27:15Z","subdir":"","vcs_ref":"refs/tags/v0.1.0"},\
+{"module":"github.com/containerd/errdefs","version":"v1.0.0","vcs_hash":"d9d1c9949e837f39205605237b656e944c7d0cd69e48a906fabdb6bebe0edb66","timestamp":"2024-10-08T13:10:09Z","subdir":"","vcs_ref":"refs/tags/v1.0.0"},\
+{"module":"github.com/containerd/errdefs/pkg","version":"v0.3.0","vcs_hash":"d9d1c9949e837f39205605237b656e944c7d0cd69e48a906fabdb6bebe0edb66","timestamp":"2024-10-08T13:10:09Z","subdir":"pkg","vcs_ref":"refs/tags/pkg/v0.3.0"},\
+{"module":"github.com/containerd/log","version":"v0.2.0","vcs_hash":"1dee5c037f1dd30c83546615f9e384be0dae18076dd12584728cbc7548a76d5b","timestamp":"2026-08-28T14:21:40Z","subdir":"","vcs_ref":"refs/tags/v0.2.0"},\
 {"module":"github.com/containerd/platforms","version":"v1.0.0-rc.5","vcs_hash":"bc34dc589e4e5dc1e7c5c92f74c9ac678c611ead5812bb1e5f770c3444d83b50","timestamp":"2026-06-02T18:35:17Z","subdir":"","vcs_ref":"refs/tags/v1.0.0-rc.5"}]'

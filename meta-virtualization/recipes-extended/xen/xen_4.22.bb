@@ -1,10 +1,10 @@
-SRCREV = "b8fe9e33743c7a387b67fee9d288dcb5c49f3813"
+SRCREV = "0dba024b4a7f251b2682d1ce966f0c5f9d18ec91"
 
-XEN_REL = "4.22.0"
+XEN_REL = "4.22.1"
 XEN_BRANCH = "stable-4.22"
 
 SRC_URI = " \
-    git://xenbits.xen.org/xen.git;branch=${XEN_BRANCH} \
+    git://xenbits.xen.org/git-http/xen.git;branch=${XEN_BRANCH};protocol=https \
     file://0001-menuconfig-mconf-cfg-Allow-specification-of-ncurses-location.patch \
     file://0001-libxl_nocpuid-fix-build-error.patch \
     file://0001-efi-boot-warn-instead-of-fatal-exit-for-unverified-kernel.patch \

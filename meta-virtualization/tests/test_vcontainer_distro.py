@@ -10,7 +10,7 @@ Verifies:
 - vruntime.conf uses shared base with BBMASK (no regression)
 - Container multiconfig files exist and reference vcontainer distro
 - oci-multiarch.bbclass defaults point to container-* multiconfigs
-- container-base-multiarch.bb recipe wires up correctly
+- container-image-multiarch.bb recipe wires up correctly
 - meta-virt-host.conf BBMULTICONFIG includes container-* entries
 - Built OCI output has valid multi-arch structure (when available)
 
@@ -18,7 +18,7 @@ Run with:
     pytest tests/test_vcontainer_distro.py -v --poky-dir /opt/bruce/poky
 
 Build-dependent tests (marked @pytest.mark.slow) require:
-    bitbake container-base-multiarch
+    bitbake container-image-multiarch-container-base
 """
 
 import json
@@ -316,29 +316,36 @@ class TestMetaVirtHostConf:
         assert "vruntime-x86-64" in content
 
 
-class TestContainerBaseMultiarchRecipe:
-    """Test container-base-multiarch.bb recipe."""
+class TestContainerImageMultiarchRecipe:
+    """Test container-image-multiarch.bb, which builds the multi-arch images."""
+
+    RECIPE = ("recipes-containers", "images", "container-image-multiarch.bb")
+
+    def content(self, meta_virt_dir):
+        return meta_virt_dir.joinpath(*self.RECIPE).read_text()
 
     def test_exists(self, meta_virt_dir):
-        path = meta_virt_dir / "recipes-extended" / "images" / "container-base-multiarch.bb"
+        path = meta_virt_dir.joinpath(*self.RECIPE)
         assert path.exists(), f"Missing: {path}"
 
     def test_inherits_oci_multiarch(self, meta_virt_dir):
-        content = (meta_virt_dir / "recipes-extended" / "images" / "container-base-multiarch.bb").read_text()
-        assert "inherit oci-multiarch" in content
+        assert "inherit oci-multiarch" in self.content(meta_virt_dir)
 
     def test_recipe_target(self, meta_virt_dir):
-        content = (meta_virt_dir / "recipes-extended" / "images" / "container-base-multiarch.bb").read_text()
-        assert 'OCI_MULTIARCH_RECIPE = "container-base"' in content
+        assert 'OCI_MULTIARCH_RECIPE = "${MCNAME}"' in self.content(meta_virt_dir)
+
+    def test_builds_container_base(self, meta_virt_dir):
+        content = self.content(meta_virt_dir)
+        images = content.split("CONTAINER_IMAGES ?=", 1)[1].split('"')[1]
+        assert "container-base" in images.split()
 
     def test_platforms(self, meta_virt_dir):
-        content = (meta_virt_dir / "recipes-extended" / "images" / "container-base-multiarch.bb").read_text()
+        content = self.content(meta_virt_dir)
         assert "aarch64" in content
         assert "x86_64" in content
 
     def test_has_license(self, meta_virt_dir):
-        content = (meta_virt_dir / "recipes-extended" / "images" / "container-base-multiarch.bb").read_text()
-        assert "LICENSE" in content
+        assert "LICENSE" in self.content(meta_virt_dir)
 
 
 # =============================================================================
@@ -423,10 +430,10 @@ IMAGE_INDEX_TYPE = "application/vnd.oci.image.index.v1+json"
 
 @pytest.mark.slow
 class TestMultiArchBuildOutput:
-    """Verify OCI output from bitbake container-base-multiarch.
+    """Verify OCI output from bitbake container-image-multiarch-container-base.
 
     These tests require a prior build:
-        bitbake container-base-multiarch
+        bitbake container-image-multiarch-container-base
     """
 
     @pytest.fixture(scope="class")
@@ -438,12 +445,14 @@ class TestMultiArchBuildOutput:
             build_dir / "tmp" / "deploy" / "images",
         ]
         # Also check machine-specific dirs
+        name = "container-image-multiarch-container-base-multiarch-oci"
         for candidate in candidates:
             if candidate.exists():
-                for d in candidate.rglob("*-multiarch-oci"):
+                for d in candidate.rglob(name):
                     if (d / "index.json").exists():
                         return d
-        pytest.skip("Multi-arch OCI output not found — run: bitbake container-base-multiarch")
+        pytest.skip("Multi-arch OCI output not found — run: "
+                    "bitbake container-image-multiarch-container-base")
 
     @pytest.fixture(scope="class")
     def platform_index(self, multiarch_output):

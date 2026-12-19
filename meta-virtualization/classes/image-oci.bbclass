@@ -120,6 +120,11 @@ OCI_IMAGE_KERNEL ?= "0"
 KERNELDEPMODDEPEND = "${@'virtual/kernel:do_packagedata' if bb.utils.to_boolean(d.getVar('OCI_IMAGE_KERNEL')) else ''}"
 KERNEL_DEPLOY_DEPEND = "${@'virtual/kernel:do_deploy' if bb.utils.to_boolean(d.getVar('OCI_IMAGE_KERNEL')) else ''}"
 
+# The qemu machines add qemuboot to every image. A container can't be booted
+# with runqemu, and its qemuboot.conf would be picked over the newest bootable
+# image by a plain "runqemu <machine>".
+IMAGE_CLASSES:remove = "qemuboot"
+
 #
 # image type configuration block
 #

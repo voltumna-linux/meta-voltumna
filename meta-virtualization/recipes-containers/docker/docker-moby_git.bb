@@ -44,8 +44,8 @@ DESCRIPTION = "Linux container runtime \
 # so we get that tag, and make it our SRCREVS:
 #
 
-SRCREV_moby = "54a6e62680e752843e4211fdea7c92fee1b175e0"
-SRCREV_cli = "2ca2ee70dcb304f61be9558818aa770f6b911dd4"
+SRCREV_moby = "06fc1c95ad0baa0ed635ae9239d2a6d27c344ade"
+SRCREV_cli = "a8fa554c80b48761eb59a13fe367a3ba36a2185d"
 SRCREV_FORMAT = "moby"
 SRC_URI = "\
 	git://github.com/moby/moby.git;nobranch=1;name=moby;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \

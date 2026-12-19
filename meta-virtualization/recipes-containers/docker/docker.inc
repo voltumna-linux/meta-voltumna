@@ -54,7 +54,7 @@ inherit pkgconfig
 REQUIRED_DISTRO_FEATURES ?= "seccomp ipv6"
 inherit features_check
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 # Export for possible use in Makefiles, default value comes from go.bbclass
 export GO_LINKSHARED
@@ -174,5 +174,5 @@ FILES:${PN}-cli += "${bindir}/docker"
 
 # set to "False" if packages should be generated for the cli and engine, and
 # NOT rdepend to get a classic one-package install
-DOCKER_UNIFIED_PACKAGE ?= "True"
-RDEPENDS:${PN} += "${@bb.utils.contains("DOCKER_UNIFIED_PACKAGE", "True", "${PN}-cli", "", d)}"
+DOCKER_UNIFIED_PACKAGE ?= True
+RDEPENDS:${PN} += "${@'${PN}-cli' if d.getBool('DOCKER_UNIFIED_PACKAGE') else ''}"

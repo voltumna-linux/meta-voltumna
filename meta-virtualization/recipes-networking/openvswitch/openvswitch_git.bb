@@ -13,13 +13,13 @@ RDEPENDS:${PN}-ptest += "\
 	python3-resource findutils which diffutils \
 	"
 
-PV = "3.7.1"
+PV = "4.0.0"
 CVE_VERSION = "3.5.0"
 
 FILESEXTRAPATHS:append := "${THISDIR}/${PN}-git:"
 
-SRCREV = "d7b9f86e77ea3f2d31d58ff1628ba3fc67c71af8"
-SRC_URI += "git://github.com/openvswitch/ovs.git;protocol=https;branch=branch-3.7 \
+SRCREV = "fcb0ed48eff42c0c7943c3684519f4cbe4fdd7bc"
+SRC_URI += "git://github.com/openvswitch/ovs.git;protocol=https;branch=branch-4.0 \
             file://run-ptest \
             file://disable_m4_check.patch \
             file://systemd-update-tool-paths.patch \

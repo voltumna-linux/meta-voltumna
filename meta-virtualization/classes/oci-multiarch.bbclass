@@ -36,7 +36,7 @@
 
 inherit nopackages
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 # Required variables
 OCI_MULTIARCH_RECIPE ?= ""
@@ -72,9 +72,9 @@ deltask do_packagedata
 
 # Generate mcdepends at parse time
 python __anonymous() {
-    # A recipe can name the image directly (container-base-multiarch.bb) or
-    # set OCI_MULTIARCH_RECIPE = "${MCNAME}" and use BBCLASSEXTEND mcextend
-    # variants (container-image-multiarch.bb). The base recipe of the second
+    # A recipe can name the image directly (OCI_MULTIARCH_RECIPE =
+    # "container-base") or set OCI_MULTIARCH_RECIPE = "${MCNAME}" and use
+    # BBCLASSEXTEND mcextend variants (container-image-multiarch.bb). The base recipe of the second
     # kind has no MCNAME, so the value stays "${MCNAME}": skip it.
     recipe = d.getVar('OCI_MULTIARCH_RECIPE')
     if recipe and '${' in recipe:
@@ -270,4 +270,4 @@ python do_deploy() {
 addtask do_deploy after do_create_multiarch_index before do_build
 SPDX_DEPLOY_ALLOW_EMPTY:task-deploy = "1"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

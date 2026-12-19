@@ -26,8 +26,8 @@ SRC_URI = " \
     file://0001-makefile-add-GOBUILDFLAGS-to-go-build-call.patch \
 "
 
-SRCREV = "d0e279b08613b5c51367319f2c6d89016e668a24"
-PV = "1.24.0+git"
+SRCREV = "f7289437a7821c6d262974d85a072cd873f0ebeb"
+PV = "1.25.0+git"
 GO_IMPORT = "import"
 
 S = "${UNPACKDIR}/git/src/go.podman.io/skopeo"

@@ -561,7 +561,7 @@ network.
 |------|----------------|-------|
 | `test_multiarch_oci.py` | OCI image index detection, platform selection, `oci-multiarch.bbclass`, multi-arch import and registry push | Nothing for most tests; some read the vcontainer scripts |
 | `test_multilayer_oci.py` | `OCI_LAYER_MODE = "multi"`, layer types, layer caching, base image layering | Builds container images (slow tests) |
-| `test_vcontainer_distro.py` | vcontainer/vruntime distros, container multiconfigs, multi-arch build output | Build output tests need `bitbake container-base-multiarch` |
+| `test_vcontainer_distro.py` | vcontainer/vruntime distros, container multiconfigs, multi-arch build output | Build output tests need `bitbake container-image-multiarch-container-base` |
 | `test_vcontainer_auth_config.py` | the `--config` registry auth file plumbing and its validator | Nothing; runs in seconds |
 | `test_daemon_send.py` | each memres command gets its own answer and exit code | `--vdkr-dir` |
 | `test_vcontainer_daemon_lifecycle.py` | memres start/stop/restart, state disk integrity across restarts | `--vdkr-dir`; `--oci-image` or skopeo for an alpine image |

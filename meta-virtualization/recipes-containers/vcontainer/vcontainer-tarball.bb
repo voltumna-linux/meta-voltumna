@@ -85,7 +85,7 @@ PACKAGE_ARCHS = ""
 SDK_PACKAGE_ARCHS += "vcontainer-dummy-${SDKPKGSUFFIX}"
 
 RDEPENDS = "${TOOLCHAIN_HOST_TASK}"
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 inherit populate_sdk
 inherit toolchain-scripts-base
@@ -101,7 +101,7 @@ deltask populate_sysroot
 
 # No config site needed
 TOOLCHAIN_NEED_CONFIGSITE_CACHE = ""
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 do_populate_sdk[stamp-extra-info] = "${PACKAGE_ARCH}"
 

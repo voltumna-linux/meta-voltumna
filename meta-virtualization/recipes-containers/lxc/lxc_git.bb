@@ -59,7 +59,7 @@ SRC_URI = "git://github.com/lxc/lxc.git;branch=main;protocol=https \
 	file://lxc-net \
 	"
 
-SRCREV = "4f1258197c159b2d2d4bfcffb881872526560b08"
+SRCREV = "43dd7c03daf65dc3cad64c071aad6b8983f8f7b2"
 PV = "7.0.0"
 
 # Let's not configure for the host distro.

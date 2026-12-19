@@ -4,7 +4,7 @@ include meta-virt-container.inc
 
 # engines: docker/docker-moby, virtual-containerd, cri-o, podman, lxc
 VIRTUAL-RUNTIME_container_engine ??= "containerd"
-# runtime: runc, crun, runv, runx
+# runtime: runc, crun, runv
 VIRTUAL-RUNTIME_container_runtime ??= "crun"
 # networking: cni, netavark
 VIRTUAL-RUNTIME_container_networking ??= "cni"

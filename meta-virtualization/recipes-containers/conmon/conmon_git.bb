@@ -9,7 +9,7 @@ REQUIRED_DISTRO_FEATURES ?= "seccomp"
 
 DEPENDS = "glib-2.0 go-md2man-native libseccomp"
 
-SRCREV = "3f89b60f87e72c22d0ca3eae8cca942f0b509b85"
+SRCREV = "4ceae7092e55445c37663e6e69cb544999588b7b"
 SRC_URI = "\
     git://github.com/containers/conmon.git;branch=main;protocol=https \
 "

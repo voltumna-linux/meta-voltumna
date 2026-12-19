@@ -12,7 +12,7 @@ SRC_URI = "git://github.com/libvmi/libvmi.git;branch=master;protocol=https \
            file://0001-Build-vbd-only-when-xen-is-enabled.patch \
 "
 
-SRCREV = "82bbee6c378da854d07887048b06dc4ee8e20d6a"
+SRCREV = "52d4b07cb3b0a27cfe7a1c5127369ebc4d79861b"
 
 inherit autotools-brokensep pkgconfig gettext
 

@@ -13,16 +13,14 @@ Signed-off-by: Bruce Ashfield <bruce.ashfield@gmail.com>
  plugins/cuda/Makefile | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-Index: criu-4.2+git/plugins/cuda/Makefile
-===================================================================
---- criu-4.2+git.orig/plugins/cuda/Makefile
-+++ criu-4.2+git/plugins/cuda/Makefile
-@@ -19,7 +19,7 @@ all: $(DEPS_CUDA)
+--- a/plugins/cuda/Makefile
++++ b/plugins/cuda/Makefile
+@@ -25,7 +25,7 @@ all: $(DEPS_CUDA)
  
- cuda_plugin.so: cuda_plugin.c
+ cuda_plugin.so: $(PLUGIN_SRCS) $(PLUGIN_HEADERS)
  	$(call msg-gen, $@)
--	$(Q) $(CC) $(PLUGIN_CFLAGS) $(DEFINES) $(shell $(COMPEL) includes) $^ -o $@ $(PLUGIN_INCLUDE) $(PLUGIN_LDFLAGS)
-+	$(Q) $(CC) $(PLUGIN_CFLAGS) $(DEBUG_PREFIX_MAP) $(DEFINES) $(shell $(COMPEL) includes) $^ -o $@ $(PLUGIN_INCLUDE) $(PLUGIN_LDFLAGS)
+-	$(Q) $(CC) $(PLUGIN_CFLAGS) $(DEFINES) $(shell $(COMPEL) includes) $(PLUGIN_SRCS) -o $@ $(PLUGIN_INCLUDE) $(PLUGIN_LDFLAGS) -ldl -lpthread
++	$(Q) $(CC) $(PLUGIN_CFLAGS) $(DEBUG_PREFIX_MAP) $(DEFINES) $(shell $(COMPEL) includes) $(PLUGIN_SRCS) -o $@ $(PLUGIN_INCLUDE) $(PLUGIN_LDFLAGS) -ldl -lpthread
  
  clean:
  	$(call msg-clean, $@)

@@ -133,7 +133,7 @@ Kernel modes (per-guest via `XEN_GUEST_KERNEL` varflag):
   - `"path"`: Custom kernel from UNPACKDIR or DEPLOY_DIR_IMAGE
   - `"none"`: HVM guest, no kernel (omits kernel= from config)
 
-Alpine example (`alpine-xen-guest-bundle_3.23.bb`):
+Alpine example (`alpine-xen-guest-bundle_3.25.bb`):
 
   inherit xen-guest-bundle
 
@@ -177,7 +177,7 @@ local.conf contains:
  % bitbake xen-guest-image-minimal
  % bitbake xen-image-minimal
 
- % runqemu qemuarm64 nographic slirp qemuparams="-m 4096"
+ % runqemu qemuarm64 nographic slirp
 
 Poky (Yocto Project Reference Distro) 5.1 qemuarm64 hvc0
 
@@ -214,13 +214,13 @@ The xen-image-minimal recipe includes x86-64 specific configuration:
 
   - QB_CPU_KVM uses -cpu host to avoid AVX stripping by Xen's CPUID
     filtering (required for x86-64-v3 tune)
-  - QB_MEM_VALUE = "1024" for 1GB Dom0 memory
+  - QB_MEM_VALUE ?= "4096" for 4GB total QEMU memory
   - dom0_mem=512M reserves memory for DomU guests
 
  % MACHINE=qemux86-64 bitbake xen-guest-image-minimal
  % MACHINE=qemux86-64 bitbake xen-image-minimal
 
- % runqemu qemux86-64 nographic slirp kvm qemuparams="-m 4096"
+ % runqemu qemux86-64 nographic slirp kvm
 
 qemux86-64 login: root
 
@@ -269,13 +269,12 @@ See recipes-core/vxn/README.md for full package and build details.
 Memory requirements
 -------------------
 
-The recipe sets QB_MEM_VALUE = "1024" (1 GB total QEMU memory). This is
-sufficient for Dom0 + one bundled guest, but not enough for vxn/vctr
-which need to create additional Xen domains at runtime.
+The recipe sets QB_MEM_VALUE ?= "4096" (4 GB total QEMU memory), enough
+for Dom0, the bundled guests, and the domains vxn/vctr create at runtime.
+1 GB fits Dom0 and one small guest only. To change it, set it in
+local.conf:
 
-For vxn/containerd testing, pass extra memory via qemuparams:
-
-  % runqemu qemux86-64 nographic slirp kvm qemuparams="-m 4096"
+  QB_MEM_VALUE:pn-xen-image-minimal = "2048"
 
 Memory budget at 4 GB total:
 

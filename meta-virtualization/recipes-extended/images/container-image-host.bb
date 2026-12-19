@@ -28,7 +28,7 @@ LICENSE = "MIT"
 #
 ## engines: docker/docker-moby, virtual-containerd, cri-o, podman, lxc
 ##    VIRTUAL-RUNTIME_container_engine ??= "podman"
-## runtime: runc, crun, runv, runx
+## runtime: runc, crun, runv
 ##    VIRTUAL-RUNTIME_container_runtime ??= "virtual-runc"
 ## networking: cni, netavark
 ##    VIRTUAL-RUNTIME_container_networking ??= "cni"

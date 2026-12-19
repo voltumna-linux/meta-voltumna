@@ -3,10 +3,10 @@ LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=b234ee4d69f5fce4486a80fdaf4a4263"
 PRIORITY = "optional"
 
-SRCREV_crun = "fa6053e71bdc4a6ee8f755f74458818931180784"
-SRCREV_libocispec = "872b8b0b7ccb1a121601ede0dcac8c6b8a1008a6"
-SRCREV_ispec = "ca68a05fad732be329ef67e713c3af60fb7d5f76"
-SRCREV_rspec = "6999a89a76a0329f440d5740497bedb9dd431297"
+SRCREV_crun = "a0e36a99e65bd8ddd71a648fee893a830589e12b"
+SRCREV_libocispec = "48c119f47ba7a9b06da9aa78ecc226981b2e9db9"
+SRCREV_ispec = "4feed4a6674e59d301b9294f187ac46acb2de99f"
+SRCREV_rspec = "daf62c303ae60555e30974117c51e54a74cc54d7"
 SRCREV_yajl = "6bc5219389fd2752631682b0a8368e6d8218a8c5"
 
 SRCREV_FORMAT = "crun_rspec"
@@ -19,13 +19,13 @@ SRC_URI = "git://github.com/containers/crun.git;branch=main;name=crun;protocol=h
            file://0002-libocispec-fix-array-items-parsing.patch;patchdir=libocispec \
           "
 
-PV = "1.29.1+git"
+PV = "1.31+git"
 
 inherit autotools-brokensep pkgconfig features_check
 
 # crun ships a GNUmakefile that aborts if ./configure hasn't run yet,
 # which breaks autotools_preconfigure's "make clean" on rebuild.
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 # if this is true, we'll symlink crun to runc for easier integration
 # with container stacks

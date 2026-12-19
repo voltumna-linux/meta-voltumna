@@ -262,7 +262,7 @@ python __anonymous() {
 
     # rootfs_dir needs fakeroot for mkfs.ext4 -d ownership
     if 'rootfs_dir' in import_types_used:
-        d.setVarFlag('do_compile', 'fakeroot', '1')
+        d.setVarFlag('do_compile', 'fakeroot', True)
 
     # Auto-add virtual/kernel dependency if any guest uses shared kernel
     if needs_shared_kernel:
@@ -272,8 +272,8 @@ python __anonymous() {
 S = "${UNPACKDIR}/sources"
 B = "${WORKDIR}/build"
 
-do_patch[noexec] = "1"
-do_configure[noexec] = "1"
+do_patch[noexec] = True
+do_configure[noexec] = True
 
 python xen_guest_external_license_warn() {
     names = d.getVar('_XEN_GUEST_EXTERNAL_NAMES')

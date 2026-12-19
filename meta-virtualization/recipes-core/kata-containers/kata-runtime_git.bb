@@ -19,9 +19,9 @@ RDEPENDS:${PN} = " \
                  "
 DEPENDS += "yq-native"
 
-SKIP_RECIPE[kata-runtime] ?= "kata containers are currently broken, patches accepted"
+SKIP_RECIPE[kata-runtime] ?= "deprecated: the kata 1.x components are archived upstream, use vxn instead"
 
-inherit go
+inherit go meta-virt-depreciated-warning
 
 do_compile() {
 	# Pass the needed cflags/ldflags so that cgo

@@ -9,18 +9,17 @@ HOMEPAGE = "http://criu.org"
 SECTION = "console/tools"
 LICENSE = "GPL-2.0-only"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 LIC_FILES_CHKSUM = "file://COPYING;md5=412de458544c1cb6a2b512cd399286e2"
 
-SRCREV = "33482a1af18bd9d2868a7c8b22f34e48c91ccd33"
+SRCREV = "37f877f46e76d1a8581fd1bb5e7941caf6bb4e90"
 PV = "4.2.1+git"
 
 SRC_URI = "git://github.com/checkpoint-restore/criu.git;branch=criu-dev;protocol=https \
            file://0001-criu-Skip-documentation-install.patch \
            file://0002-criu-Change-libraries-install-directory.patch \
            file://0003-crit-pycriu-build-and-install-wheels.patch \
-           file://0004-pycriu-attr-pycriu.version.__version__.patch \
            file://0005-pycriu-skip-dependency-check-during-build.patch \
            file://0001-crit-explicity-set-PEP517_SOURCE_PATH.patch \
            file://0001-plugins-cuda-pass-DEBUG_PREFIX_MAP.patch \
@@ -69,7 +68,7 @@ B = "${S}"
 PACKAGECONFIG ??= ""
 PACKAGECONFIG[selinux] = ",,libselinux"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 # WARNING: criu-3.17.1 do_package_qa: QA Issue: criu: ELF binary /usr/sbin/criu has relocations in .text [textrel]
 INSANE_SKIP:${PN} += "textrel"

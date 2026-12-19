@@ -32,7 +32,7 @@ do_rootfs[file-checksums] += "${THISDIR}/files/vxn-init.sh:True"
 VCONTAINER_FORCE_BUILD ?= ""
 python () {
     if d.getVar('VCONTAINER_FORCE_BUILD') == '1':
-        d.setVarFlag('do_rootfs', 'nostamp', '1')
+        d.setVarFlag('do_rootfs', 'nostamp', True)
 }
 
 # Inherit from core-image-minimal for a minimal base

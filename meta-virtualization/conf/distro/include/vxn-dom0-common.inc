@@ -15,6 +15,12 @@
 
 DISTRO = "poky"
 
+# Mask the recipes the dom0 build doesn't use, so these multiconfigs parse
+# about 430 recipes instead of the whole layer stack. Set VXN_BBMASK = "0" to
+# parse everything (e.g. while adding packages to the dom0).
+VXN_BBMASK ?= "1"
+require ${@oe.utils.conditional('VXN_BBMASK', '1', 'conf/distro/include/vxn-bbmask.inc', '', d)}
+
 # Base virtualization features + Xen + vxn (mirrors meta-virt-host.conf +
 # xen-host.conf, minus the BBMULTICONFIG assignment which must not be set from
 # inside a multiconfig).

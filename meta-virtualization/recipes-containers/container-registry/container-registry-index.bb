@@ -30,7 +30,7 @@
 SUMMARY = "Populate container registry with OCI images"
 LICENSE = "MIT"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 PACKAGES = ""
 
 inherit nopackages container-registry
@@ -44,8 +44,8 @@ deltask do_install
 deltask do_populate_lic
 deltask do_populate_sysroot
 
-do_container_registry_index[nostamp] = "1"
-do_container_registry_index[network] = "1"
+do_container_registry_index[nostamp] = True
+do_container_registry_index[network] = True
 do_container_registry_index[depends] += "skopeo-native:do_populate_sysroot"
 
 python do_container_registry_index() {
@@ -1907,4 +1907,4 @@ esac
 do_generate_registry_script[depends] += "docker-distribution-native:do_populate_sysroot skopeo-native:do_populate_sysroot openssl-native:do_populate_sysroot"
 addtask do_generate_registry_script
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

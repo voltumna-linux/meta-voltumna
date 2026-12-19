@@ -29,7 +29,7 @@ Signed-off-by: Bruce Ashfield <bruce.ashfield@gmail.com>
 
 --- a/cmake/modules/Distutils.cmake
 +++ b/cmake/modules/Distutils.cmake
-@@ -116,8 +116,9 @@
+@@ -120,8 +120,9 @@ endfunction(distutils_add_cython_module)
  function(distutils_install_cython_module name)
    get_property(compiler_launcher GLOBAL PROPERTY RULE_LAUNCH_COMPILE)
    get_property(link_launcher GLOBAL PROPERTY RULE_LAUNCH_LINK)
@@ -38,6 +38,6 @@ Signed-off-by: Bruce Ashfield <bruce.ashfield@gmail.com>
 +  string(STRIP "${CMAKE_C_COMPILER_ARG1}" c_compiler_arg1)
 +  set(PY_CC "${compiler_launcher} ${CMAKE_C_COMPILER} ${c_compiler_arg1}")
 +  set(PY_LDSHARED "${link_launcher} ${CMAKE_C_COMPILER} ${c_compiler_arg1} -shared")
-   set(PY_LDFLAGS "${CMAKE_SHARED_LINKER_FLAGS} -L${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
-   cmake_parse_arguments(DU "DISABLE_VTA" "" "" ${ARGN})
-   if(DU_DISABLE_VTA AND HAS_VTA)
+   if(DEFINED CMAKE_C_USING_LINKER_${CMAKE_LINKER_TYPE})
+     string(APPEND PY_LDSHARED " ${CMAKE_C_USING_LINKER_${CMAKE_LINKER_TYPE}}")
+   endif()

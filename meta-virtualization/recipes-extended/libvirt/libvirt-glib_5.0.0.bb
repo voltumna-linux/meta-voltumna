@@ -10,7 +10,7 @@ SRC_URI = " \
 	file://0001-meson.build-allow-crosscompiling-gir-and-doc.patch \
 "
 
-SRCREV = "6fe1812162c4679fd7adff4a8b32304aff866797"
+SRCREV = "1106c13aa0f7c4a663aa154fbe33e7b7a8fc4324"
 
 inherit meson pkgconfig gobject-introspection gettext vala gtk-doc
 

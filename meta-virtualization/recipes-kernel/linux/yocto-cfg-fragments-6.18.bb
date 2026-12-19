@@ -8,16 +8,16 @@ SECTION = "devel"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
-INHIBIT_DEFAULT_DEPS = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
+INHIBIT_DEFAULT_DEPS = True
 
 LINUX_VERSION ?= "6.18"
 PV = "v${LINUX_VERSION}+git${SRCREV}"
 
-SRCREV = "6d012fbc35201ba081efcc19c9519c1dc7b64c43"
+SRCREV = "b8749a29aeeda8c68874c58fbc0f2df39d8c9e98"
 SRC_URI = "\
-        git://git.yoctoproject.org/yocto-kernel-cache;branch=yocto-${LINUX_VERSION} \
+        git://git.yoctoproject.org/yocto-kernel-cache;branch=yocto-${LINUX_VERSION};protocol=https \
         "
 
 do_install() {

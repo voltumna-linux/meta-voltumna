@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://../COPYING.GPLv2;md5=b234ee4d69f5fce4486a80fdaf4a4263
 # syslinux has this restriction
 COMPATIBLE_HOST:class-target = '(x86_64|i.86).*-(linux|freebsd.*)'
 
-SRCREV = "7cd92e01d6514b2c8091999f9bce8aef22a1d586"
+SRCREV = "2a565762995e8c9267d9b883d257d79454b1adfa"
 PV = "2.0.0+git"
 PR = "r0"
 

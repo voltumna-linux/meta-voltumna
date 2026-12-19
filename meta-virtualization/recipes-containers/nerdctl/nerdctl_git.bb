@@ -49,6 +49,7 @@ NERDCTL_PKG = "github.com/containerd/nerdctl"
 
 # go-mod-discovery configuration
 GO_MOD_DISCOVERY_BUILD_TARGET = "./cmd/nerdctl"
+GO_MOD_DISCOVERY_LICENSE_TARGETS = "./cmd/nerdctl"
 GO_MOD_DISCOVERY_GIT_REPO = "https://github.com/containerd/nerdctl.git"
 GO_MOD_DISCOVERY_GIT_REF = "${SRCREV_nerdcli}"
 
@@ -58,7 +59,7 @@ inherit go-mod-discovery
 
 BB_GIT_SHALLOW = "1"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 EXTRA_OEMAKE = " \
      PREFIX=${prefix} BINDIR=${bindir} LIBEXECDIR=${libexecdir} \

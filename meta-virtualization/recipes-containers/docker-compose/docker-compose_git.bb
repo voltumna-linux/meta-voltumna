@@ -6,7 +6,7 @@ DEPENDS = " \
     go-md2man \
 "
 
-SRCREV_compose = "95929928c1e1762ab7f86a07c8e2f71e94cbce38"
+SRCREV_compose = "c99d946008f451cd650cbc33a53abb8f0e2da3a9"
 SRCREV_FORMAT = "compose"
 
 SRC_URI = "git://github.com/docker/compose;branch=main;name=compose;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX}"
@@ -31,7 +31,7 @@ LIC_FILES_CHKSUM = "file://src/import/LICENSE;md5=175792518e4ac015ab6696d16c4f60
 
 GO_IMPORT = "import"
 
-PV = "5.5.1"
+PV = "5.8.1"
 
 CVE_PRODUCT = "docker:compose"
 
@@ -41,6 +41,7 @@ COMPOSE_PKG = "github.com/docker/compose/v2"
 
 # go-mod-discovery configuration
 GO_MOD_DISCOVERY_BUILD_TARGET = "./cmd"
+GO_MOD_DISCOVERY_LICENSE_TARGETS = "./cmd"
 GO_MOD_DISCOVERY_GIT_REPO = "https://github.com/docker/compose.git"
 GO_MOD_DISCOVERY_GIT_REF = "${SRCREV_compose}"
 
@@ -50,7 +51,7 @@ inherit go-mod-discovery
 
 COMPATIBLE_HOST = "^(?!mips).*"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 PACKAGECONFIG ?= "docker-plugin"
 PACKAGECONFIG[docker-plugin] = ",,,docker"

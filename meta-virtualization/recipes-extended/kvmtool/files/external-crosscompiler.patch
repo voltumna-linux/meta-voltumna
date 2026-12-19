@@ -10,14 +10,14 @@ the default envirnment variables. It is required so that kvmtool can
 be linked against the cross-compiled libfdt library.
 
 ---
- Makefile | 8 +-------
- 1 file changed, 1 insertion(+), 7 deletions(-)
+ Makefile | 9 +--------
+ 1 file changed, 1 insertion(+), 8 deletions(-)
 
-Index: git/Makefile
-===================================================================
---- git.orig/Makefile
-+++ git/Makefile
-@@ -19,12 +19,6 @@
+diff --git a/Makefile b/Makefile
+index 6698cdb..a4268f4 100644
+--- a/Makefile
++++ b/Makefile
+@@ -19,13 +19,6 @@ include config/utilities.mak
  include config/feature-tests.mak
  -include $(OUTPUT)KVMTOOLS-VERSION-FILE
  
@@ -26,11 +26,12 @@ Index: git/Makefile
 -LD	:= $(CROSS_COMPILE)ld
 -LDFLAGS	:=
 -OBJCOPY	:= $(CROSS_COMPILE)objcopy
+-NM	:= $(CROSS_COMPILE)nm
 -
  FIND	:= find
  CSCOPE	:= cscope
  TAGS	:= ctags
-@@ -367,7 +361,7 @@
+@@ -362,7 +355,7 @@ ifeq (y,$(ARCH_WANT_LIBFDT))
  		CFLAGS_DYNOPT	+= -DCONFIG_HAS_LIBFDT
  		CFLAGS_STATOPT	+= -DCONFIG_HAS_LIBFDT
  		CFLAGS		+= -I $(LIBFDT_DIR)

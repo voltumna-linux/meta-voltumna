@@ -5,7 +5,7 @@ containers."
 LICENSE = "GPL-2.0-or-later"
 LIC_FILES_CHKSUM = "file://COPYING;md5=b234ee4d69f5fce4486a80fdaf4a4263"
 
-SRCREV = "72c86e60ebc9424189725e47e8649472e7caa45a"
+SRCREV = "7371a34dd22f54a5f362d4ae1ca8eb75783cb102"
 SRC_URI = "git://github.com/containers/fuse-overlayfs.git;nobranch=1;protocol=https"
 
 # Upstream rewrote fuse-overlayfs from C to Rust in commits 7126904
