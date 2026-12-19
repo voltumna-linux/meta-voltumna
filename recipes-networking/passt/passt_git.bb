@@ -13,10 +13,10 @@ EXTRA_OEMAKE += "\
     'sysconfdir=${sysconfdir}' \
     "
 
-SRC_URI = "git://passt.top/passt;branch=master"
+SRC_URI = "git://passt.top/passt;branch=master;protocol=https"
 
-PV = "2026_07_28+git"
-SRCREV = "588b545dae741bec6fd7622a33c7852c06d72a59"
+PV = "2026_12_04+git"
+SRCREV = "e055de06f773b8ddb4c28e4ce0ba1b4b0ae632a9"
 
 do_configure () {
 	:

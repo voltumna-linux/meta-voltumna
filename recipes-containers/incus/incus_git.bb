@@ -11,9 +11,9 @@ SRC_URI = "git://github.com/lxc/incus.git;branch=main;name=incus;protocol=https 
            file://incus.socket \
            "
 
-SRCREV_incus = "09bc08dc671f32ecca049a744dc66ace89ac326f"
+SRCREV_incus = "31f5317634b0250b34afba26074d39a52c04b96b"
 SRCREV_FORMAT = "incus"
-PV = "7.4.0+git"
+PV = "7.7.0+git"
 
 COMPATIBLE_HOST = "(x86_64|aarch64).*-linux"
 
@@ -57,7 +57,7 @@ require go-mod-licenses.inc
 inherit go goarch pkgconfig systemd go-mod-discovery
 
 INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_SYSROOT_STRIP = "1"
+INHIBIT_SYSROOT_STRIP = True
 INSANE_SKIP:${PN} += "already-stripped"
 
 # Disable CGO during discovery (uses pure-Go incus-migrate target)

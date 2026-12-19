@@ -7,7 +7,7 @@ SRC_URI = "git://github.com/opencontainers/runtime-tools.git;branch=master;proto
            file://0001-build-use-for-cross-compiler.patch \
            "
 
-SRCREV = "8a4db579f5c88af5a0d036fad34bddc9c1f703f3"
+SRCREV = "bd3b0bd00f44e15f0f1ff4130c61dbea1b1c56cc"
 PV = "0.9.0+git"
 GO_IMPORT = "import"
 

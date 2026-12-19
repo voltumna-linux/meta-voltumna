@@ -1,0 +1,172 @@
+From 6c9a38d93540b9d8e3c67d2e97090481ceb82ceb Mon Sep 17 00:00:00 2001
+From: Bruce Ashfield <bruce.ashfield@gmail.com>
+Date: Fri, 11 Dec 2026 16:30:46 +0000
+Subject: [PATCH] sslutils: build with OpenSSL 4
+
+OpenSSL 4 removed the fixed-version client methods
+(SSLv3_client_method, TLSv1_1_client_method, TLSv1_2_client_method) and
+made ASN1_STRING opaque, so sslutils.c no longer compiles.
+
+With OpenSSL 1.1.0 or later, use TLS_client_method() and pin the
+requested version with SSL_CTX_set_min/max_proto_version(), and read the
+certificate expiry through the ASN1_STRING accessors instead of the
+struct fields. Older OpenSSL keeps the existing code.
+
+Upstream-Status: Pending
+
+Signed-off-by: Bruce Ashfield <bruce.ashfield@gmail.com>
+---
+ plugins/sslutils.c | 58 +++++++++++++++++++++++++++++++++++-----------
+ 1 file changed, 45 insertions(+), 13 deletions(-)
+
+diff --git a/plugins/sslutils.c b/plugins/sslutils.c
+index e762b9f9..50f8c315 100644
+--- a/plugins/sslutils.c
++++ b/plugins/sslutils.c
+@@ -51,6 +51,7 @@ int np_net_ssl_init_with_hostname_and_version(int sd, char *host_name, int versi
+ 
+ int np_net_ssl_init_with_hostname_version_and_cert(int sd, char *host_name, int version, char *cert, char *privkey) {
+ 	const SSL_METHOD *method = NULL;
++	int proto = 0;
+ 	long options = 0;	/*SSL_OP_ALL | SSL_OP_SINGLE_DH_USE;*/
+ 
+ 	switch (version) {
+@@ -66,8 +67,13 @@ int np_net_ssl_init_with_hostname_version_and_cert(int sd, char *host_name, int
+ #if defined(OPENSSL_NO_SSL3)
+ 		printf("%s\n", _("UNKNOWN - SSL protocol version 3 is not supported by your SSL library."));
+ 		return STATE_UNKNOWN;
++#else
++		#if OPENSSL_VERSION_NUMBER >= 0x10100000L
++		method = TLS_client_method();
++		proto = SSL3_VERSION;
+ #else
+ 		method = SSLv3_client_method();
++#endif
+ 		options = SSL_OP_NO_TLSv1;
+ #if defined(SSL_OP_NO_SSLv2)
+ 		options |= SSL_OP_NO_SSLv2;
+@@ -78,8 +84,13 @@ int np_net_ssl_init_with_hostname_version_and_cert(int sd, char *host_name, int
+ #if defined(OPENSSL_NO_TLS1)
+ 		printf("%s\n", _("UNKNOWN - TLS protocol version 1 is not supported by your SSL library."));
+ 		return STATE_UNKNOWN;
++#else
++		#if OPENSSL_VERSION_NUMBER >= 0x10100000L
++		method = TLS_client_method();
++		proto = TLS1_VERSION;
+ #else
+ 		method = TLSv1_client_method();
++#endif
+ /*		options = SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3; */
+ 		break;
+ #endif
+@@ -87,16 +98,26 @@ int np_net_ssl_init_with_hostname_version_and_cert(int sd, char *host_name, int
+ #if !defined(SSL_OP_NO_TLSv1_1)
+ 		printf("%s\n", _("UNKNOWN - TLS protocol version 1.1 is not supported by your SSL library."));
+ 		return STATE_UNKNOWN;
++#else
++		#if OPENSSL_VERSION_NUMBER >= 0x10100000L
++		method = TLS_client_method();
++		proto = TLS1_1_VERSION;
+ #else
+ 		method = TLSv1_1_client_method();
++#endif
+ 		break;
+ #endif
+ 	case MP_TLSv1_2: /* TLSv1.2 protocol */
+ #if !defined(SSL_OP_NO_TLSv1_2)
+ 		printf("%s\n", _("UNKNOWN - TLS protocol version 1.2 is not supported by your SSL library."));
+ 		return STATE_UNKNOWN;
++#else
++		#if OPENSSL_VERSION_NUMBER >= 0x10100000L
++		method = TLS_client_method();
++		proto = TLS1_2_VERSION;
+ #else
+ 		method = TLSv1_2_client_method();
++#endif
+ 		break;
+ #endif
+ 	case MP_TLSv1_3: /* TLSv1.3 protocol */
+@@ -160,6 +181,13 @@ int np_net_ssl_init_with_hostname_version_and_cert(int sd, char *host_name, int
+ 		printf("%s\n", _("CRITICAL - Cannot create SSL context."));
+ 		return STATE_CRITICAL;
+ 	}
++#if OPENSSL_VERSION_NUMBER >= 0x10100000L
++	if (proto && (!SSL_CTX_set_min_proto_version(c, proto) ||
++	              !SSL_CTX_set_max_proto_version(c, proto))) {
++		printf("%s\n", _("UNKNOWN - Cannot restrict SSL context to the requested protocol version."));
++		return STATE_UNKNOWN;
++	}
++#endif
+ 	if (cert && privkey) {
+ 		SSL_CTX_use_certificate_file(c, cert, SSL_FILETYPE_PEM);
+ 		SSL_CTX_use_PrivateKey_file(c, privkey, SSL_FILETYPE_PEM);
+@@ -250,7 +278,9 @@ int np_net_ssl_check_cert_real(SSL *ssl, int days_till_exp_warn, int days_till_e
+ 	int cnlen =-1;
+ 	int status=STATE_UNKNOWN;
+ 
+-	ASN1_STRING *tm;
++	const ASN1_TIME *tm;
++	const unsigned char *tm_data;
++	int tm_length;
+ 	int offset;
+ 	struct tm stamp;
+ 	float time_left;
+@@ -279,41 +309,43 @@ int np_net_ssl_check_cert_real(SSL *ssl, int days_till_exp_warn, int days_till_e
+ 		strncpy(cn, _("Unknown CN\0"), 12);
+ 
+ 	/* Retrieve timestamp of certificate */
+-	tm = X509_get_notAfter(certificate);
++	tm = X509_get0_notAfter(certificate);
++	tm_data = ASN1_STRING_get0_data(tm);
++	tm_length = ASN1_STRING_length(tm);
+ 
+ 	/* Generate tm structure to process timestamp */
+-	if (tm->type == V_ASN1_UTCTIME) {
+-		if (tm->length < 10) {
++	if (ASN1_STRING_type(tm) == V_ASN1_UTCTIME) {
++		if (tm_length < 10) {
+ 			printf("%s\n", _("CRITICAL - Wrong time format in certificate."));
+ 			return STATE_CRITICAL;
+ 		} else {
+-			stamp.tm_year = (tm->data[0] - '0') * 10 + (tm->data[1] - '0');
++			stamp.tm_year = (tm_data[0] - '0') * 10 + (tm_data[1] - '0');
+ 			if (stamp.tm_year < 50)
+ 				stamp.tm_year += 100;
+ 			offset = 0;
+ 		}
+ 	} else {
+-		if (tm->length < 12) {
++		if (tm_length < 12) {
+ 			printf("%s\n", _("CRITICAL - Wrong time format in certificate."));
+ 			return STATE_CRITICAL;
+ 		} else {
+ 			stamp.tm_year =
+-				(tm->data[0] - '0') * 1000 + (tm->data[1] - '0') * 100 +
+-				(tm->data[2] - '0') * 10 + (tm->data[3] - '0');
++				(tm_data[0] - '0') * 1000 + (tm_data[1] - '0') * 100 +
++				(tm_data[2] - '0') * 10 + (tm_data[3] - '0');
+ 			stamp.tm_year -= 1900;
+ 			offset = 2;
+ 		}
+ 	}
+ 	stamp.tm_mon =
+-		(tm->data[2 + offset] - '0') * 10 + (tm->data[3 + offset] - '0') - 1;
++		(tm_data[2 + offset] - '0') * 10 + (tm_data[3 + offset] - '0') - 1;
+ 	stamp.tm_mday =
+-		(tm->data[4 + offset] - '0') * 10 + (tm->data[5 + offset] - '0');
++		(tm_data[4 + offset] - '0') * 10 + (tm_data[5 + offset] - '0');
+ 	stamp.tm_hour =
+-		(tm->data[6 + offset] - '0') * 10 + (tm->data[7 + offset] - '0');
++		(tm_data[6 + offset] - '0') * 10 + (tm_data[7 + offset] - '0');
+ 	stamp.tm_min =
+-		(tm->data[8 + offset] - '0') * 10 + (tm->data[9 + offset] - '0');
++		(tm_data[8 + offset] - '0') * 10 + (tm_data[9 + offset] - '0');
+ 	stamp.tm_sec =
+-		(tm->data[10 + offset] - '0') * 10 + (tm->data[11 + offset] - '0');
++		(tm_data[10 + offset] - '0') * 10 + (tm_data[11 + offset] - '0');
+ 	stamp.tm_isdst = -1;
+ 
+ 	tm_t = timegm(&stamp);
+-- 
+2.43.0
+

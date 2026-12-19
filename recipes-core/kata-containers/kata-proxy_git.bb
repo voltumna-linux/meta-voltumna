@@ -9,11 +9,11 @@ SRC_URI = "git://${GO_IMPORT}.git;branch=master;protocol=https \
           "
 
 
-SKIP_RECIPE[kata-proxy] ?= "kata containers are currently broken, patches accepted"
+SKIP_RECIPE[kata-proxy] ?= "deprecated: the kata 1.x components are archived upstream, use vxn instead"
 
 RDEPENDS:${PN}-dev:append = "bash"
 
-inherit go
+inherit go meta-virt-depreciated-warning
 
 do_compile() {
 	# Pass the needed cflags/ldflags so that cgo

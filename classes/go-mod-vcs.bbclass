@@ -1264,7 +1264,7 @@ python do_go_mod_recommend() {
 }
 
 addtask go_mod_recommend after do_fetch
-do_go_mod_recommend[nostamp] = "1"
+do_go_mod_recommend[nostamp] = True
 
 # =============================================================================
 # Go Module Cache Permission Fix

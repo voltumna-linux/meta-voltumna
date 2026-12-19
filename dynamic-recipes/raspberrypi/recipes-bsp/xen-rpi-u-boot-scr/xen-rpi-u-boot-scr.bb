@@ -5,7 +5,7 @@ COMPATIBLE_MACHINE = "^raspberrypi4-64$"
 
 DEPENDS = "u-boot-mkimage-native"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 SRC_URI = "file://boot.cmd.xen.in"
 

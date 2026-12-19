@@ -23,7 +23,7 @@ PACKAGECONFIG[selinux] = ",,libselinux"
 EXTRA_OECONF += "--libexecdir=${libexecdir}/oci/hooks.d"
 
 # nothing to compile, we do it all in the install task
-do_compile[noexec] = "1"
+do_compile[noexec] = True
 
 do_install() {
     # Avoid building docs, and other artifacts by surgically calling the

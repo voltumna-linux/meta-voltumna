@@ -7,23 +7,23 @@ maintenance, and scaling of applications. \
 
 PV = "1.37.0+git"
 CVE_VERSION = "1.37.0"
-SRCREV_kubernetes = "9fe0cc3bae7f7beaa4a8d57771e99115063e8773"
-SRCREV_kubernetes-release = "f665d3915e2d0fdce1bf15f47e83fe27ed3f4a98"
+SRCREV_kubernetes = "6e35dc20ce6d3cf5de0e8cb53e9af16e6955b0f6"
+SRCREV_kubernetes-release = "ad4751d164e89e16743ed2b06ac8d10ace08d5a9"
 PE = "1"
 
 BBCLASSEXTEND = "devupstream:target"
 LIC_FILES_CHKSUM:class-devupstream = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 DEFAULT_PREFERENCE:class-devupstream = "-1"
-SRC_URI:class-devupstream = "git://github.com/kubernetes/kubernetes.git;branch=release-1.37;name=kubernetes;protocol=https \
+SRC_URI:class-devupstream = "git://github.com/kubernetes/kubernetes.git;branch=release-1.38;name=kubernetes;protocol=https \
                              git://github.com/kubernetes/release;branch=master;name=kubernetes-release;destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/release;protocol=https \
                             "
-SRCREV_kubernetes:class-devupstream = "9fe0cc3bae7f7beaa4a8d57771e99115063e8773"
-SRCREV_kubernetes-release:class-devupstream = "f665d3915e2d0fdce1bf15f47e83fe27ed3f4a98"
+SRCREV_kubernetes:class-devupstream = "6e35dc20ce6d3cf5de0e8cb53e9af16e6955b0f6"
+SRCREV_kubernetes-release:class-devupstream = "ad4751d164e89e16743ed2b06ac8d10ace08d5a9"
 PV:class-devupstream = "1.37.0+git${SRCREV_kubernetes}"
 
 SRCREV_FORMAT ?= "kubernetes_release"
 
-SRC_URI = "git://github.com/kubernetes/kubernetes.git;branch=release-1.37;name=kubernetes;protocol=https;destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/src/github.com/kubernetes/kubernetes \
+SRC_URI = "git://github.com/kubernetes/kubernetes.git;branch=release-1.38;name=kubernetes;protocol=https;destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/src/github.com/kubernetes/kubernetes \
            git://github.com/kubernetes/release;branch=master;name=kubernetes-release;destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/release;protocol=https"
 
 SRC_URI:append = " \

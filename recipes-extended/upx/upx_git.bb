@@ -6,8 +6,8 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=353753597aa110e0ded3508408c6374a"
 # Note: DO NOT use released tarball in favor of the git repository with submodules.
 # it makes maintenance easier for CVEs or other issues.
 
-SRCREV_upx = "cffba81892f4c6b3e9fd4afeaa98540e843f77bc"
-PV = "5.2.1+git${SRCPV}"
+SRCREV_upx = "5796f6bcb54de9d996a471e667fd2a22230be54e"
+PV = "5.3.1+git${SRCPV}"
 
 # SRCREVs are from:
 #   git submodule status | awk '{ commit_hash = $1; sub(/vendor\//, "", $2); gsub("-", "_", $2); printf "SRCREV_vendor_%s = \"%s\"\n", $2, commit_hash }'

@@ -370,8 +370,8 @@ B = "${WORKDIR}/build"
 
 # do_unpack must run so that file:// SRC_URI entries (custom service files
 # referenced by CONTAINER_SERVICE_FILE) are extracted into UNPACKDIR.
-do_patch[noexec] = "1"
-do_configure[noexec] = "1"
+do_patch[noexec] = True
+do_configure[noexec] = True
 
 python do_fetch_containers() {
     import subprocess
@@ -686,5 +686,5 @@ do_deploy() {
 do_deploy[dirs] = "${DEPLOYDIR}"
 
 # Only add sstate for deploy when enabled
-SSTATE_SKIP_CREATION:task-deploy = "${@'' if d.getVar('CONTAINER_BUNDLE_DEPLOY') == '1' else '1'}"
+SSTATE_SKIP_CREATION:task-deploy = "${@'False' if d.getVar('CONTAINER_BUNDLE_DEPLOY') == '1' else 'True'}"
 SPDX_DEPLOY_ALLOW_EMPTY:task-deploy = "1"

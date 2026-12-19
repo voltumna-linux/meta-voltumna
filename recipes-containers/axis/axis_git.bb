@@ -8,27 +8,10 @@ BUGTRACKER = "https://github.com/ROCm/axis/issues"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=22a86b72065b4172ceb06680d8d6e1a4"
 
-# Fetch axis from upstream ROCm/axis at a fixed base commit and carry the vxn
-# backend as patches -- the vxn series is not upstream yet, and a meta-virt
-# recipe cannot track a personal fork. SRCREV is the fork point of the
-# vxn-backend branch on ROCm/axis main, so the patches apply cleanly. When the
-# series merges upstream, drop the file:// patches and bump SRCREV.
-SRC_URI = "git://github.com/ROCm/axis.git;protocol=https;branch=main \
-    file://0001-sandbox-add-vxn-RuntimeProvider-Xen-DomU-isolation-b.patch \
-    file://0002-sandbox-vxn-backend-passes-container-argv-opaquely.patch \
-    file://0003-sandbox-vxn-backend-forwards-SandboxConfig.env-to-th.patch \
-    file://0004-vxn-forward-explicitly-named-host-env-vars-into-the-.patch \
-    file://0005-vxn-derive-the-DomU-image-from-the-command-name.patch \
-    file://0006-vxn-add-it-for-interactive-terminals.patch \
-    file://0007-vxn-add-a-built-in-vxn-policy-so-axis-run-policy-vxn.patch \
-    file://0008-docs-add-vxn-backend-guide.patch \
-    file://0009-vxn-carry-the-process-limit-policy-into-the-DomU.patch \
-    file://0010-vxn-carry-the-filesystem-policy-into-the-DomU.patch \
-    file://0011-vxn-tear-down-the-DomU-on-destroy-timeout-fix-unenfo.patch \
-    "
-SRCREV = "fe981ef99a2c4c73499b003600fa8d599617ab85"
+SRC_URI = "git://github.com/ROCm/axis.git;protocol=https;branch=main"
+SRCREV = "5d844e491cd652030215d022d020ad48750ef43b"
 
-PV = "0.3.5+git"
+PV = "0.4.0+git"
 
 inherit cargo cargo-update-recipe-crates
 

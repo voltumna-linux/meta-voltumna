@@ -357,6 +357,7 @@ class CrossInstall:
         self.function = common[common.index("is_bundle_runtime() {"):] + self.function
         self.template = meta_virt_dir / "files" / "oci-bundle.service.in"
         self.cgroups_path = meta_virt_dir / "scripts" / "oci-bundle-cgroups-path.py"
+        self.default_runtime = "docker"
 
     def pseudo_env(self):
         env = dict(os.environ)
@@ -373,7 +374,7 @@ class CrossInstall:
             "BUNDLED_CONTAINERS": bundled, "DEPLOY_DIR_IMAGE": str(self.deploy),
             "IMAGE_ROOTFS": str(self.rootfs), "OCI_BUNDLE_INSTALL_DIR": "/var/lib/oci-bundles",
             "VRUNNER_PATH": str(self.vrunner), "QEMU_ARCH": "x86_64", "BLOB_ARCH": "x86_64",
-            "CONTAINER_DEFAULT_RUNTIME": "docker", "CONTAINER_SERVICE_FILE_MAP": service_map,
+            "CONTAINER_DEFAULT_RUNTIME": self.default_runtime, "CONTAINER_SERVICE_FILE_MAP": service_map,
             "WORKDIR": str(self.root / "work"), "MACHINE": "qemux86-64", "bindir": "/usr/bin",
             "VDKR_BLOB_DIR": str(self.root / "vdkr"), "VPDMN_BLOB_DIR": str(self.root / "vpdmn"),
             "CONTAINER_IMPORT_TIMEOUT_BASE": "1", "CONTAINER_IMPORT_TIMEOUT_PER": "1",
@@ -537,6 +538,63 @@ class TestCrossInstallBundle:
         result = cross_install.run("app:docker app:crun")
         assert result.returncode == 0, result.stdout + result.stderr
         assert (cross_install.rootfs / "var/lib/oci-bundles/app/config.json").exists()
+
+
+class TestBundledContainersEntry:
+    """name[:runtime][:policy][:external]: the fields after the name are told
+    apart by their value, and a missing runtime follows the profile."""
+
+    SERVICE = "lib/systemd/system/container-app.service"
+
+    def test_policy_without_a_runtime(self, cross_install):
+        cross_install.default_runtime = "crun"
+        cross_install.add_bundle("app")
+        result = cross_install.run("app:autostart")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (cross_install.rootfs / "var/lib/oci-bundles/app/config.json").exists()
+        service = (cross_install.rootfs / self.SERVICE).read_text()
+        assert "ExecStart=/usr/bin/crun run --bundle /var/lib/oci-bundles/app app" in service
+
+    def test_policy_without_a_runtime_for_docker(self, cross_install):
+        cross_install.add_image("app")
+        result = cross_install.run("app:on-failure")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "Restart=on-failure\n" in (cross_install.rootfs / self.SERVICE).read_text()
+
+    def test_name_only(self, cross_install):
+        cross_install.default_runtime = "crun"
+        cross_install.add_bundle("app")
+        result = cross_install.run("app")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (cross_install.rootfs / "var/lib/oci-bundles/app/config.json").exists()
+        assert not (cross_install.rootfs / self.SERVICE).exists()
+
+    def test_external_is_not_a_policy(self, cross_install):
+        cross_install.add_bundle("app")
+        result = cross_install.run("app:crun:external")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (cross_install.rootfs / "var/lib/oci-bundles/app/config.json").exists()
+        assert not (cross_install.rootfs / self.SERVICE).exists()
+
+    @pytest.mark.parametrize("entry", ["app:crun:autostart:external", "app:autostart:external"])
+    def test_external_with_a_policy(self, cross_install, entry):
+        cross_install.default_runtime = "crun"
+        cross_install.add_bundle("app")
+        result = cross_install.run(entry)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (cross_install.rootfs / self.SERVICE).exists()
+
+    @pytest.mark.parametrize("entry, message", [
+        ("app:crn", "has an unknown field 'crn'"),
+        ("app:crun:autostrat", "has an unknown field 'autostrat'"),
+        ("app:crun:docker", "names two runtimes, crun and docker"),
+        ("app:crun:always:no", "names two autostart policies, always and no"),
+    ])
+    def test_a_bad_entry_is_an_error(self, cross_install, entry, message):
+        cross_install.add_bundle("app")
+        result = cross_install.run(entry)
+        assert result.returncode != 0
+        assert f"FATAL: BUNDLED_CONTAINERS entry '{entry}' {message}" in result.stdout
 
 
 class TestInstalledBundlePackage:

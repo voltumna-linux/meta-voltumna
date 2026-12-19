@@ -6,18 +6,16 @@ inherit go-mod-vcs
 
 # Module metadata for cache building (one module per line)
 GO_MODULE_CACHE_DATA = '[\
-{"module":"github.com/containerd/cgroups","version":"v1.0.1","vcs_hash":"4bfa4ac5c757d15ab263e969792281b611aa81ad1726e3d5fc7fee95faefe875","timestamp":"2021-04-20T16:48:49Z","subdir":"","vcs_ref":"refs/tags/v1.0.1"},\
-{"module":"github.com/containerd/cgroups/v3","version":"v3.0.3","vcs_hash":"4facc103f8573c4f839111228e9c7574a58961a95adeb930baa6602293e7e524","timestamp":"2023-12-29T11:40:23Z","subdir":"","vcs_ref":"refs/tags/v3.0.3"},\
-{"module":"github.com/containerd/console","version":"v1.0.1","vcs_hash":"bc1768391eb558a66da3a6d64e3701f33b620d3792c84024de9f1b2cd6dc8d76","timestamp":"2020-09-24T20:25:38Z","subdir":"","vcs_ref":"refs/tags/v1.0.1"},\
-{"module":"github.com/containerd/containerd","version":"v1.4.13","vcs_hash":"498828bf715464a4f11a0a5eb165cc8021c3795ddc78b19b9e223da8afaf71a2","timestamp":"2022-03-02T18:03:17Z","subdir":"","vcs_ref":"refs/tags/v1.4.13"},\
-{"module":"github.com/containerd/continuity","version":"v0.3.0","vcs_hash":"9b31ebe4de565898c649505b642e40b9193ecb49d516898eef1caaef702786a6","timestamp":"2022-04-06T09:42:43Z","subdir":"","vcs_ref":"refs/tags/v0.3.0"},\
-{"module":"github.com/containerd/errdefs","version":"v0.3.0","vcs_hash":"8fd2bcd1d2a53367269bfd90a5786bafe8332dc654ed748aec7fd55dde17a245","timestamp":"2024-10-07T21:20:25Z","subdir":"","vcs_ref":"refs/tags/v0.3.0"},\
-{"module":"github.com/containerd/errdefs/pkg","version":"v0.3.0","vcs_hash":"d9d1c9949e837f39205605237b656e944c7d0cd69e48a906fabdb6bebe0edb66","timestamp":"2024-10-08T13:10:09Z","subdir":"pkg","vcs_ref":"refs/tags/pkg/v0.3.0"},\
+{"module":"github.com/containerd/cgroups","version":"v1.0.4","vcs_hash":"604c0066d03dac8c83523e0f07638a94b24d4b8fa2c4ad84b324bb73a943ba76","timestamp":"2022-05-26T15:11:21Z","subdir":"","vcs_ref":"refs/tags/v1.0.4"},\
+{"module":"github.com/containerd/cgroups/v3","version":"v3.1.3","vcs_hash":"3cacf869e6e5cb422592906f0e2f211bc239e0b2c0730e85debdfc8989de9e0d","timestamp":"2026-02-12T22:21:12Z","subdir":"","vcs_ref":"refs/tags/v3.1.3"},\
+{"module":"github.com/containerd/console","version":"v1.0.3","vcs_hash":"9cb8ab338d3750316e148ca8c73c22c16eccaeb0a8a8b0b0c7a5214bdcc8a553","timestamp":"2021-06-19T09:10:57Z","subdir":"","vcs_ref":"refs/tags/v1.0.3"},\
+{"module":"github.com/containerd/containerd","version":"v1.6.36","vcs_hash":"bd5973276086706cc48c2c8b81272464765b39e0e8a1a5867701c903d5409a23","timestamp":"2024-09-09T20:03:04Z","subdir":"","vcs_ref":"refs/tags/v1.6.36"},\
+{"module":"github.com/containerd/errdefs","version":"v0.1.0","vcs_hash":"3509372ddb64c2d12a1a082385a99198e4a16c7c31d095d33ac326f9a3f1850d","timestamp":"2024-01-23T06:02:42Z","subdir":"","vcs_ref":"refs/tags/v0.1.0"},\
 {"module":"github.com/containerd/fifo","version":"v1.0.0","vcs_hash":"bbf6d68f7eb4f81f13182ee01e354d45d6882714e80c442615b0467394c44983","timestamp":"2021-03-31T06:18:52Z","subdir":"","vcs_ref":"refs/tags/v1.0.0"},\
 {"module":"github.com/containerd/go-runc","version":"v1.0.0","vcs_hash":"fe4763c0325bade633a9fc32a1df0b79f4401d5173ecfffaaa7f68bda6230dad","timestamp":"2020-10-20T17:11:39Z","subdir":"","vcs_ref":"refs/tags/v1.0.0"},\
-{"module":"github.com/containerd/ttrpc","version":"v1.1.0","vcs_hash":"b6bcde79d22402b843eb2d28c78b82f91307dbb371bdfae5dd1c04311791801e","timestamp":"2021-11-08T21:05:39Z","subdir":"","vcs_ref":"refs/tags/v1.1.0"},\
+{"module":"github.com/containerd/log","version":"v0.1.0","vcs_hash":"697be36d9b8a0eb34f8591d0f69b6d596e1e9341b5944ebf81ddd334b1907bc6","timestamp":"2023-09-09T00:27:15Z","subdir":"","vcs_ref":"refs/tags/v0.1.0"},\
+{"module":"github.com/containerd/ttrpc","version":"v1.1.2","vcs_hash":"74aaa05318c367339f141e5b24937babc9f728e39438a5a7584a096823d426c4","timestamp":"2023-05-17T23:15:10Z","subdir":"","vcs_ref":"refs/tags/v1.1.2"},\
 {"module":"github.com/containerd/typeurl","version":"v1.0.2","vcs_hash":"e89c79289f849c7733ba50637c6a1f8ffb2ffd23aeadf6caa20d84df93ac893a","timestamp":"2021-03-18T03:27:13Z","subdir":"","vcs_ref":"refs/tags/v1.0.2"},\
-{"module":"github.com/containerd/typeurl/v2","version":"v2.2.0","vcs_hash":"f81d9d6b031527c9b83ce492021b375286bcb9cb657e789e415cee3c9a297b0e","timestamp":"2024-07-08T14:01:35Z","subdir":"","vcs_ref":"refs/tags/v2.2.0"},\
 {"module":"k8s.io/api","version":"v0.27.1","vcs_hash":"bdf1770be39e51ca149719bd457d52b43bb8fafaf3410f5eaf7e7481d139f1be","timestamp":"2023-04-14T17:52:01Z","subdir":"","vcs_ref":"refs/tags/v0.27.1"},\
 {"module":"k8s.io/apimachinery","version":"v0.27.1","vcs_hash":"5f90498198d617eca97ed34824d5fdfec893c9b12a950a53616d558a21dc8dfb","timestamp":"2023-03-15T05:47:28Z","subdir":"","vcs_ref":"refs/tags/v0.27.1"},\
 {"module":"k8s.io/client-go","version":"v0.27.1","vcs_hash":"d8cb327a6cf85947e3515d2775887d5eb0e5d9d6b7be7de6f424ab66c68f529e","timestamp":"2023-04-14T17:59:34Z","subdir":"","vcs_ref":"refs/tags/v0.27.1"},\

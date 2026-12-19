@@ -18,7 +18,7 @@ SRC_URI = " \
     git://github.com/google/minijail.git;branch=main;protocol=https;name=minijail;destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/third_party/minijail \
 "
 
-SRCREV_crosvm = "4156aed946818f1e86803d645b5d57229475d9a4"
+SRCREV_crosvm = "e50f6e4c70bc5a422d01f9a33b9180768c1e943b"
 SRCREV_minijail = "7845d89927a82dbdcdee6276837cd0978f69ba19"
 
 SRCREV_FORMAT = "crosvm_minijail"

@@ -15,8 +15,8 @@ PV = "2.27.7+git"
 inherit meta-virt-depreciated-warning
 
 # Source-only package, no compilation needed
-do_compile[noexec] = "1"
-do_configure[noexec] = "1"
+do_compile[noexec] = True
+do_configure[noexec] = True
 
 do_install() {
 	install -d ${D}${prefix}/local/go/src/${PKG_NAME}

@@ -8,8 +8,10 @@ LICENSE = "GPL-3.0-only"
 
 LIC_FILES_CHKSUM = "file://COPYING;md5=d32239bcb673463ab874e80d47fae504"
 
-SRCREV = "8852bf48d5a190df3ca32da253ee4ddf38c35e16"
-SRC_URI = "git://github.com/nagios-plugins/nagios-plugins.git;protocol=https;branch=master"
+SRCREV = "1d2f0d3278dd9fa139371726908ca0ff1dda393f"
+SRC_URI = "git://github.com/nagios-plugins/nagios-plugins.git;protocol=https;branch=master \
+           file://0001-sslutils-build-with-OpenSSL-4.patch \
+           "
 
 PV = "2.5+git"
 

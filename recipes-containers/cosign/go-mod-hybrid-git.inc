@@ -4,7 +4,5 @@
 # These modules are fetched directly from their git repositories.
 # They provide full VCS provenance and allow easy SRCREV bumping.
 
-SRC_URI += "git://github.com/kubernetes/api;protocol=https;nobranch=1;tag=v0.36.2;shallow=1;rev=2f4cefdbec4e3c3cd76d15844e90c679419f4dc7;name=git_91745483_0;destsuffix=vcs_cache/d6f58ee41fd88a681aae8cfe87189322eb16ab1d63b42c98eeb2ca2ab78d303c"
-SRC_URI += "git://github.com/kubernetes/apimachinery;protocol=https;nobranch=1;tag=v0.36.2;shallow=1;rev=ae3f98eb01e4bebb7d90db742081949c5c4b1ef7;name=git_d6490ebc_0;destsuffix=vcs_cache/5cc142d3c691724275968d344e34dc32bd1397b39d7fdb33e34150bb61373a73"
-SRC_URI += "git://github.com/kubernetes/client-go;protocol=https;nobranch=1;tag=v0.36.2;shallow=1;rev=877f5359348b5df85619f2aa379abc5bd74bca2d;name=git_0356f569_0;destsuffix=vcs_cache/0f9d91f0992e374c1303906e798f5f39027fb044c19c3188288d2decd3371c1d"
-SRC_URI += "git://github.com/kubernetes/kube-openapi;protocol=https;branch=master;rev=43fb72c5454a03ed83388cf20c070499ee359af8;name=git_dbee483c_0;destsuffix=vcs_cache/c4776d3270619d643b86281ee67567cfe818b8f85b504d65b418f8f01b237bda"
+SRC_URI += "git://github.com/kubernetes/api;protocol=https;nobranch=1;tag=v0.37.3;rev=a9a5e5141a5edb458b829734af6df9be8ed19a6a;name=git_91745483_0;destsuffix=vcs_cache/40091a0d6995aeeb9df3efe6bf61fab683b8d40275ec37522f1e330c060e9062"
+SRC_URI += "git://github.com/kubernetes/apimachinery;protocol=https;nobranch=1;tag=v0.37.3;rev=f58294b8dceaff1a36a95f7a6f8536ce70855a84;name=git_d6490ebc_0;destsuffix=vcs_cache/70c5c1e34ffbf1a17b427d6a7ed850b7d3fde9c0817876efd69f7be60336bfd2"

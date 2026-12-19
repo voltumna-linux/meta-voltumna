@@ -18,10 +18,9 @@ DEPENDS = " \
 "
 
 SRCREV_FORMAT = "podmantui"
-SRCREV_podmantui = "84a58100eb760e793b7af5e904e789062d3ccb64"
+SRCREV_podmantui = "8908354e19e97030a073fd96717300eaee08f467"
 SRC_URI = " \
-    git://github.com/containers/podman-tui;protocol=https;name=podmantui;branch=release-v1.11;destsuffix=${GO_SRCURI_DESTSUFFIX} \
-    file://0001-vendor-remove-duplicate-unshare-C-symbols.patch;patchdir=src/import \
+    git://github.com/containers/podman-tui;protocol=https;name=podmantui;branch=main;destsuffix=${GO_SRCURI_DESTSUFFIX} \
 "
 # Due to some other API changes, we can't directly import containers/storage at
 # the right commit, so we instead extract a patch and apply it to the tree
@@ -32,7 +31,7 @@ LIC_FILES_CHKSUM = "file://src/import/LICENSE;md5=86d3f3a95c324c9479bd8986968f43
 
 GO_IMPORT = "import"
 
-PV = "1.11.1+git"
+PV = "2.0.0+git"
 
 PODMAN_PKG = "github.com/containers/podman-tui"
 
@@ -41,7 +40,7 @@ inherit pkgconfig
 
 COMPATIBLE_HOST = "^(?!mips).*"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 BUILD_TAGS ?= "exclude_graphdriver_btrfs exclude_graphdriver_devicemapper"
 

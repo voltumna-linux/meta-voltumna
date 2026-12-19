@@ -7,7 +7,7 @@ inherit python_setuptools_build_meta
 PV = "1.6.0+git"
 SRC_URI = "git://github.com/containers/podman-compose.git;branch=main;protocol=https"
 
-SRCREV = "e3df10472e194ab6d547b5ad25542c5c79e1a5fb"
+SRCREV = "8063daedbddaab033002f018b3226c7b84a36258"
 
 DEPENDS += "python3-pyyaml-native"
 

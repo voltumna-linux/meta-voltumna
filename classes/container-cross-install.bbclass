@@ -17,10 +17,11 @@
 # Configuration (in local.conf or image recipe):
 #   BUNDLED_CONTAINERS = "container-base:docker myapp:podman:autostart"
 #
-# Container format: name:runtime[:autostart][:external]
+# Container format: name[:runtime][:autostart][:external]
 #   - name: Container recipe name OR OCI directory name in DEPLOY_DIR_IMAGE
 #   - runtime: docker or podman, or crun or runc for a recipe that sets
-#     OCI_IMAGE_OUTPUT_MODE = "bundle"
+#     OCI_IMAGE_OUTPUT_MODE = "bundle". Optional: without it, the runtime
+#     follows CONTAINER_PROFILE (CONTAINER_DEFAULT_RUNTIME)
 #   - autostart: Optional. Creates systemd service to start on boot:
 #       * autostart     - alias for unless-stopped (recommended)
 #       * always        - always restart container
@@ -40,6 +41,7 @@
 # Examples:
 #   BUNDLED_CONTAINERS = "container-base:docker"           # auto-dep, no autostart
 #   BUNDLED_CONTAINERS = "myapp:podman:autostart"          # auto-dep, autostart
+#   BUNDLED_CONTAINERS = "myapp:autostart"                 # profile's runtime, autostart
 #   BUNDLED_CONTAINERS = "vendor-blob:docker:external"     # no dep, third-party
 #   BUNDLED_CONTAINERS = "myapp:crun:autostart"            # runtime bundle
 #   BUNDLED_CONTAINERS = "vendor-blob:docker:autostart:external"  # no dep, autostart
@@ -178,7 +180,7 @@ VRUNTIME_MULTICONFIG = "${@get_vruntime_multiconfig(d)}"
 VRUNTIME_MACHINE = "${@get_vruntime_machine(d)}"
 
 # Generate dependencies for BUNDLED_CONTAINERS at parse time
-# Format: name:runtime[:autostart][:external]
+# Format: name[:runtime][:autostart][:external]
 # - If :external present, no dependency generated (third-party blob)
 # - If name ends in -oci, derive recipe name and generate dependency
 # - Otherwise, generate dependency on name:do_image_complete
@@ -261,8 +263,8 @@ VRUNNER_PATH = "${STAGING_BINDIR_NATIVE}/vrunner.sh"
 VDKR_BLOB_DIR = "${TOPDIR}/tmp-${VRUNTIME_MULTICONFIG}/deploy/images/${VRUNTIME_MACHINE}/vdkr"
 VPDMN_BLOB_DIR = "${TOPDIR}/tmp-${VRUNTIME_MULTICONFIG}/deploy/images/${VRUNTIME_MACHINE}/vpdmn"
 
-bundle_containers[network] = "1"
-do_testsdkext[nostamp] = "1"
+bundle_containers[network] = True
+do_testsdkext[nostamp] = True
 
 # Map TARGET_ARCH to QEMU architecture names
 def get_qemu_arch(d):
@@ -749,6 +751,44 @@ bundle_containers() {
     # bitbake's ROOTFS_POSTPROCESS_COMMAND execution context
     # ========================================================================
 
+    # Split a BUNDLED_CONTAINERS entry into bc_name, bc_runtime and bc_policy.
+    # Entry format: name[:runtime][:policy][:external], for example
+    #   myapp:crun:autostart  myapp:autostart  vendor-blob:docker:external
+    # The name is the first field. The others are told apart by their value,
+    # and a missing runtime is CONTAINER_DEFAULT_RUNTIME.
+    parse_bundled_container() {
+        local entry="$1"
+        local field
+        bc_name="${entry%%:*}"
+        bc_runtime=""
+        bc_policy=""
+        for field in $(echo "${entry#"$bc_name"}" | tr ':' ' '); do
+            case "$field" in
+                docker|podman|${OCI_BUNDLE_RUNTIMES_PATTERN})
+                    if [ -n "$bc_runtime" ]; then
+                        bbfatal "BUNDLED_CONTAINERS entry '$entry' names two runtimes, $bc_runtime and $field"
+                    fi
+                    bc_runtime="$field"
+                    ;;
+                autostart|always|unless-stopped|on-failure|no)
+                    if [ -n "$bc_policy" ]; then
+                        bbfatal "BUNDLED_CONTAINERS entry '$entry' names two autostart policies, $bc_policy and $field"
+                    fi
+                    bc_policy="$field"
+                    ;;
+                external)
+                    # only used for the dependencies, in __anonymous
+                    ;;
+                *)
+                    bbfatal "BUNDLED_CONTAINERS entry '$entry' has an unknown field '$field'. Entries are name[:runtime][:policy][:external], with runtime docker, podman or one of '${OCI_BUNDLE_RUNTIMES}', and policy autostart, always, unless-stopped, on-failure or no. For example \"myapp:autostart\" or \"myapp:podman:autostart\""
+                    ;;
+            esac
+        done
+        if [ -z "$bc_runtime" ]; then
+            bc_runtime="${CONTAINER_DEFAULT_RUNTIME}"
+        fi
+    }
+
     # Extract container image name and tag from OCI directory name
     # Sets: CONTAINER_IMAGE_NAME, CONTAINER_IMAGE_TAG
     # Input: /path/to/container-base-latest-oci or /path/to/app-container-multilayer-latest-oci
@@ -974,16 +1014,10 @@ EOF
         fi
 
         for bc in ${BUNDLED_CONTAINERS}; do
-            # Parse extended format: container:runtime[:autostart-policy]
-            local container_name="$(echo $bc | cut -d: -f1)"
-            local runtime_type="$(echo $bc | cut -d: -f2)"
-            local autostart_policy="$(echo $bc | cut -d: -f3)"
-
-            # Default runtime from CONTAINER_PROFILE if not specified
-            if [ "$container_name" = "$runtime_type" ]; then
-                runtime_type="${CONTAINER_DEFAULT_RUNTIME}"
-                autostart_policy=""
-            fi
+            parse_bundled_container "$bc"
+            local container_name="$bc_name"
+            local runtime_type="$bc_runtime"
+            local autostart_policy="$bc_policy"
 
             # Skip if no autostart requested
             if [ -z "$autostart_policy" ]; then
@@ -1069,20 +1103,9 @@ EOF
     PODMAN_CONTAINERS=""
 
     for bc in ${BUNDLED_CONTAINERS}; do
-        # Strip :external tag if present (used for third-party blobs)
-        # The :external tag only affects dependency generation (in __anonymous)
-        bc_clean="$bc"
-        if echo "$bc" | grep -q ':external'; then
-            bc_clean=$(echo "$bc" | sed 's/:external//')
-        fi
-
-        container_name="$(echo $bc_clean | cut -d: -f1)"
-        runtime_type="$(echo $bc_clean | cut -d: -f2)"
-
-        # Default runtime from CONTAINER_PROFILE if not specified
-        if [ "$container_name" = "$runtime_type" ]; then
-            runtime_type="${CONTAINER_DEFAULT_RUNTIME}"
-        fi
+        parse_bundled_container "$bc"
+        container_name="$bc_name"
+        runtime_type="$bc_runtime"
 
         bbnote "Collecting container: $container_name (runtime: $runtime_type)"
 

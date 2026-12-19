@@ -18,6 +18,6 @@ do_install() {
         make PREFIX="${exec_prefix}" DESTDIR=${D} install
 }
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 BBCLASSEXTEND = "native nativesdk"

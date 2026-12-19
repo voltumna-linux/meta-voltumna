@@ -30,7 +30,7 @@ GO_IMPORT = "import"
 
 LIBCONTAINER_PACKAGE = "github.com/opencontainers/runc/libcontainer"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 
 DISTRO_BUILDTAGS ?= "${@bb.utils.contains('DISTRO_FEATURES', 'seccomp', 'seccomp', '', d)} \

@@ -92,7 +92,7 @@ build_syslinux_cfg () {
 # Boot flavor selector: XEN_BOOT_MODE (set in local.conf)
 #   bios        - legacy BIOS / syslinux + Xen multiboot (QEMU, generic). Default.
 #   efi         - GRUB EFI chainloading xen.efi (Hyper-V Gen 2, OVMF, UEFI targets).
-#                 Test: runqemu xen-image-minimal wic nographic slirp kvm ovmf qemuparams="-m 4096"
+#                 Test: runqemu xen-image-minimal wic nographic slirp kvm ovmf
 #   hyperv-gen1 - legacy BIOS tuned for Hyper-V Generation 1 VMs. Gen 1 emulates
 #                 real PC hardware -- an IDE disk and (with a "Legacy Network
 #                 Adapter") a DEC 21140 NIC -- which Xen's PV dom0 drives with
@@ -110,10 +110,11 @@ WKS_FILE_DEPENDS_DEFAULT:qemux86-64 = "${@'' if d.getVar('XEN_BOOT_MODE') == 'ef
 # the machine default Skylake-Client model can lose features through Xen's
 # nested CPUID filtering, causing illegal instruction crashes with x86-64-v3.
 QB_CPU_KVM:qemux86-64 = "-cpu host -machine q35,i8042=off"
-# Dom0 needs enough memory for containerd + vxn DomU management.
-# QB_MEM_VALUE overrides the ??= default in qemuboot-xen-defaults;
-# QB_MEM itself is a hard assign in the class so ?= here won't work.
-QB_MEM_VALUE = "1024"
+# Total QEMU memory: Dom0 (dom0_mem below) plus the bundled guests and the
+# domains vxn creates at runtime. QB_MEM_VALUE overrides the ??= default in
+# qemuboot-xen-defaults; QB_MEM itself is a hard assign in the class so ?=
+# on QB_MEM won't work.
+QB_MEM_VALUE ?= "4096"
 QB_XEN_CMDLINE_EXTRA = "dom0_mem=512M"
 QB_DEFAULT_KERNEL ?= "none"
 QB_DEFAULT_FSTYPE ?= "wic"

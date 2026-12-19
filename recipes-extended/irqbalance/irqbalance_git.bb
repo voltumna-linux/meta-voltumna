@@ -4,7 +4,7 @@
 
 require irqbalance.inc
 
-SRCREV = "16844fb60368ddc8aaf7750ca44f67cacf99e1ad"
+SRCREV = "eba3d627fc332c3902ebf937cc6a32939f3b42b2"
 PV = "1.9.5+git"
 
 SRC_URI = "git://github.com/Irqbalance/irqbalance;branch=master;protocol=https \

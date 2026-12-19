@@ -4,9 +4,9 @@ LICENSE = "BSD-3-Clause"
 SECTION = "bootloader"
 
 SRC_URI = "git://github.com/devicetree-org/lopper.git;branch=master;protocol=https"
-SRCREV = "ffbc06e249c085cccc1181a4a3ead37c77f3955b"
+SRCREV = "2dd3759c5b4b7707d83c0dc748ea949573bc04a4"
 
-BASEVERSION = "1.6.0"
+BASEVERSION = "1.7.0"
 PV = "v${BASEVERSION}+git"
 
 PYPA_WHEEL = "${PIP_INSTALL_DIST_PATH}/${BPN}-${BASEVERSION}-*.whl"

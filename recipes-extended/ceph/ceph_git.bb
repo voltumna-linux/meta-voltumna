@@ -15,19 +15,21 @@ inherit cmake pkgconfig python3native python3-dir systemd useradd
 # without depending on the submodule remote staying intact. SRCREVs below
 # are from `git submodule status` at the main SRCREV.
 SRCREV_FORMAT = "ceph"
-SRCREV_ceph = "98d05bca3f179facf2a268657c7418d1f79d7854"
-SRCREV_ceph_object_corpus = "530602c5f31d68595495593027439838c459b1eb"
+SRCREV_ceph = "636979f06e65592a8ee8b8b774bd1091715fadc2"
+SRCREV_ceph_object_corpus = "44b11dd5aa8a2f965ea395f13cf4cbb4a61e9afe"
 SRCREV_jerasure = "96c76b89d661c163f65a014b8042c9354ccf7f31"
 SRCREV_gf_complete = "7e61b44404f0ed410c83cfd3947a52e88ae044e1"
-SRCREV_rocksdb = "c7a7c6340c522d2ecc21625e2b726554cb61eb72"
+SRCREV_rocksdb = "ce2fc23cfe3d68964eac79e3dde426e4dc8a1ad8"
 SRCREV_ceph_erasure_code_corpus = "2d7d78b9cc52e8a9529d8cc2d2954c7d375d5dd7"
 SRCREV_googletest = "6910c9d9165801d8827d628cb72eb7ea9dd538c5"
-SRCREV_spdk = "82fcb248516816f19bee2c8f598149067e16a4bd"
+SRCREV_spdk = "d519b163cbc0e2f28c35d9bc86d610da368b032c"
 SRCREV_xxHash = "e573d4d2aaeaba0f3e5a0a9a54144a1f2b4b56e7"
 SRCREV_isa_l = "7c3479e0a9dac17f448603ec1ad64c7c625f530c"
 SRCREV_zstd = "794ea1b0afca0f020f4e57b6732332231fb23c70"
 SRCREV_isa_l_crypto = "c353c2d021c03cfc6180ddf9e28a24b3b61e9760"
 SRCREV_librdkafka = "e1db7eaa517f0a6438bc846a9c49ede73b9ea211"
+SRCREV_lancedb_c = "b837f67746a6f55f18d96ad93df3293abe490d72"
+SRCREV_glaze = "43b175e7446862b84ed07b2e5f5138433777680e"
 SRCREV_blkin = "f24ceec055ea236a093988237a9821d145f5f7c8"
 SRCREV_seastar = "cced0236ee7cb4e157b5a37fd9076d62c5be4f58"
 SRCREV_fmt = "123913715afeb8a437e6388b4473fcc4753e1c9a"
@@ -38,10 +40,10 @@ SRCREV_libkmip = "c05329f82a1a0e6d9bc4bae6fb25ce3d8e733f6c"
 SRCREV_arrow = "272715f6df2a042d69881ffa03d5078c58e4b345"
 SRCREV_utf8proc = "d7bf128df773c2a1a7242eb80e51e91a769fc985"
 SRCREV_opentelemetry_cpp = "95fe422d56d74ded3640c5cdcaa3011bc9e18f68"
-SRCREV_qatlib = "142e305970ec66a860945d20bb7c330f99ed900b"
-SRCREV_qatzip = "fdee557b5bb640827758f121102dcf3583292b7a"
+SRCREV_qatlib = "e5fb66678d45b8bade8ec9a7b8a111a798f6b01a"
+SRCREV_qatzip = "4353e267df960812ab8b86b82415212839f8693b"
 SRCREV_BLAKE3 = "92e4cd71be48fdf9a79e88ef37b8f415ec5ac210"
-SRCREV_gateway = "5e04ca9a89c5333004d2c3ff8114d91f0d0deac4"
+SRCREV_gateway = "e68bf668eca2dffcd56136614b4bf0cdfd28ba14"
 SRCREV_breakpad = "41b6533e5f3dd7f0320ef58608ee32e8e4f132fb"
 SRCREV_lss = "ed31caa60f20a4f6569883b2d752ef7522de51e0"
 # Nested submodules of s3select (s3select itself has a .gitmodules):
@@ -61,6 +63,8 @@ SRC_URI = "git://github.com/ceph/ceph.git;name=ceph;branch=main;protocol=https \
            git://github.com/facebook/zstd;name=zstd;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/zstd;nobranch=1;protocol=https \
            git://github.com/intel/isa-l_crypto;name=isa_l_crypto;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/crypto/isa-l/isa-l_crypto;nobranch=1;protocol=https \
            git://github.com/confluentinc/librdkafka.git;name=librdkafka;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/librdkafka;nobranch=1;protocol=https \
+           git://github.com/lancedb/lancedb-c.git;name=lancedb_c;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/rgw/lancedb-c;nobranch=1;protocol=https \
+           git://github.com/stephenberry/glaze.git;name=glaze;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/glaze;nobranch=1;protocol=https \
            git://github.com/ceph/blkin;name=blkin;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/blkin;nobranch=1;protocol=https \
            git://github.com/ceph/seastar.git;name=seastar;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/seastar;nobranch=1;protocol=https \
            git://github.com/ceph/fmt.git;name=fmt;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/src/fmt;nobranch=1;protocol=https \
@@ -89,7 +93,7 @@ SRC_URI = "git://github.com/ceph/ceph.git;name=ceph;branch=main;protocol=https \
            file://0001-cmake-Distutils-include-CMAKE_C_COMPILER_ARG1-in-PY_.patch \
 	   "
 
-PV = "21.3.0+git"
+PV = "22.0.0+git"
 
 DEPENDS = "boost bzip2 curl cryptsetup expat gperf-native \
            keyutils libaio liburing lua lz4 \
@@ -99,6 +103,7 @@ DEPENDS = "boost bzip2 curl cryptsetup expat gperf-native \
 	   rabbitmq-c snappy thrift udev \
            valgrind xfsprogs zlib libgcc zstd re2 \
            lmdb	autoconf-native automake-native \
+           grpc grpc-native protobuf protobuf-native \
 "
 
 
@@ -145,6 +150,7 @@ EXTRA_OECMAKE += "-DWITH_MANPAGE=OFF \
                  -DWITH_BREAKPAD=OFF \
                  -DWITH_RADOSGW_SELECT_PARQUET=OFF \
                  -DWITH_RADOSGW_ARROW_FLIGHT=OFF \
+                 -DWITH_RADOSGW_LANCEDB=OFF \
                  -DWITH_MGR=OFF \
                  -DWITH_MGR_DASHBOARD_FRONTEND=OFF \
                  -DWITH_SYSTEM_BOOST=ON \
@@ -213,6 +219,10 @@ do_install:append () {
 	# metadata is only consumed by `pip show --verbose` and similar, and
 	# baking the build host path into the target image makes no sense.
 	find ${D} -name 'direct_url.json' -o -name 'dependency_links.txt' | xargs --no-run-if-empty rm -f
+	# The cython bindings are generated in ${B}, and their metadata comment
+	# names the .pyx by absolute path; these .c files go into ${PN}-src.
+	# Matches: "<B>/src/pybind/rados/rados_processed.pyx"
+	sed -i -e 's:${B}/::' ${B}/src/pybind/*/*_processed.c
 	install -d ${D}${sysconfdir}/ceph
 	install -m 644 ${UNPACKDIR}/ceph.conf ${D}${sysconfdir}/ceph/
 	install -d ${D}${systemd_unitdir}
@@ -282,7 +292,7 @@ PACKAGES += " \
 INSANE_SKIP:${PN}-python += "ldflags buildpaths"
 INSANE_SKIP:${PN} += "dev-so"
 INSANE_SKIP:${PN}-dbg += "buildpaths"
-CCACHE_DISABLE = "1"
+CCACHE_DISABLE = True
 
 CVE_PRODUCT = "ceph ceph_storage ceph_storage_mon ceph_storage_osd"
 

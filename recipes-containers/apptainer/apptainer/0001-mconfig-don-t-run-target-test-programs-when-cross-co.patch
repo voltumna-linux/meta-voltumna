@@ -1,0 +1,74 @@
+From 1a6a7662dfcaa1b391784473a1fc66b1a12b0be3 Mon Sep 17 00:00:00 2001
+From: Bruce Ashfield <bruce.ashfield@gmail.com>
+Date: Wed, 9 Dec 2026 15:23:44 +0000
+Subject: [PATCH] mconfig: don't run target test programs when cross compiling
+
+The NO_NEW_PRIVS, user capabilities and libsubid checks compile a test
+program with the target compiler and run it. When cross compiling, the
+program can't run on the build host, and the NO_NEW_PRIVS check then
+stops configuration with "Kernel does not support NO_NEW_PRIVS".
+
+Add APPTAINER_CROSS_COMPILE. When it is 1, a test program that compiles
+counts as a pass and is not run. NO_NEW_PRIVS and ambient capabilities
+are in every kernel a cross build would target (3.5 and 4.3).
+
+Upstream-Status: Pending
+
+Signed-off-by: Bruce Ashfield <bruce.ashfield@gmail.com>
+---
+ mlocal/checks/project-post.chk | 18 +++++++++++++++---
+ 1 file changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/mlocal/checks/project-post.chk b/mlocal/checks/project-post.chk
+index 5140feedd..4305cf3d5 100644
+--- a/mlocal/checks/project-post.chk
++++ b/mlocal/checks/project-post.chk
+@@ -177,6 +177,18 @@ else
+     config_add_def NS_CLONE_NEWCGROUP 1
+ fi
+ 
++########################
++# Run a target test program. When cross compiling
++# (APPTAINER_CROSS_COMPILE=1) it can't run on the build host, so a
++# successful compile counts as a pass.
++########################
++run_testprog() {
++	if [ "${APPTAINER_CROSS_COMPILE:-0}" = "1" ]; then
++		return 0
++	fi
++	"$1"
++}
++
+ ########################
+ # feature: NO_NEW_PRIVS
+ ########################
+@@ -201,7 +213,7 @@ if ! $tgtcc -x c -o $testprog ${testprog}.c >/dev/null 2>&1; then
+ 		exit 2;
+ 	fi
+ else
+-    if ! $testprog; then
++    if ! run_testprog $testprog; then
+         echo "ERROR: Kernel does not support NO_NEW_PRIVS. Updated Kernel is required."
+         exit 2;
+     else
+@@ -272,7 +284,7 @@ EOF
+ if ! $tgtcc -x c -o $testprog ${testprog}.c >/dev/null 2>&1; then
+     echo "no"
+ else
+-    if ! $testprog; then
++    if ! run_testprog $testprog; then
+         echo "no"
+     else
+         echo "yes"
+@@ -362,7 +374,7 @@ EOF
+     if ! $tgtcc -x c -o $testprog ${testprog}.c -l subid >/dev/null 2>&1; then
+         echo "no"
+     else
+-        if ! $testprog; then
++        if ! run_testprog $testprog; then
+             echo "no"
+         else
+             echo "yes"
+-- 
+2.43.0
+

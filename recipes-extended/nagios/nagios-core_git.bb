@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=4c4203caac58013115c9ca4b85f296ae"
 
 SRCNAME = "nagios"
 
-SRCREV = "ea1f4cbe2a5743329f689fe16b1a84464102ba39"
+SRCREV = "5a5be216f95335865444a4b2d0c1b44a0cf8eacb"
 
 SRC_URI = "git://github.com/NagiosEnterprises/nagioscore.git;protocol=https;branch=master \
            file://eventhandlers_nagioscmd_path.patch \
@@ -21,11 +21,11 @@ SRC_URI = "git://github.com/NagiosEnterprises/nagioscore.git;protocol=https;bran
            file://nagios-core-systemd-volatile.conf \
            "
 
-PV = "4.5.13+git"
+PV = "4.5.14+git"
 
 inherit autotools-brokensep update-rc.d systemd update-alternatives pkgconfig
 
-DEPENDS = "gd unzip-native openssl"
+DEPENDS = "gd gperf-native unzip-native openssl"
 
 RDEPENDS:${PN} += "\
     gd \
@@ -86,6 +86,9 @@ do_configure:prepend() {
 	# Drop the stale aclocal.m4 so autoreconf regenerates it from the
 	# actual .m4 file names.
 	rm -f ${S}/aclocal.m4
+	# Always regenerate the gperf hash table; whether make reuses the
+	# committed copy otherwise depends on checkout timestamps.
+	rm -f ${S}/base/wpres-phash.h
 }
 
 do_compile() {

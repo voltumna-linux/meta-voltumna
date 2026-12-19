@@ -4,7 +4,7 @@ HOMEPAGE = "https://go.googlesource.com/mod"
 LICENSE = "BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=7998cb338f82d15c0eff93b7004d272a"
 
-SRC_URI = "git://go.googlesource.com/mod;protocol=https;nobranch=1;rev=087f6515dd3ba3e8b06918fa425ffe7732321a7a;destsuffix=git/mod \
+SRC_URI = "git://go.googlesource.com/mod;protocol=https;nobranch=1;rev=5097a7c7d4e56671daf2fc200ed9faac2986c2b5;destsuffix=git/mod \
            file://dirhash-helper.go \
            file://LICENSE"
 

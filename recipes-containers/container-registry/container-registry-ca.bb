@@ -41,8 +41,8 @@ python () {
 # No source files - we use the generated CA cert
 SRC_URI = ""
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 # Ensure PKI is generated before we try to install the CA cert
 do_install[depends] += "container-registry-index:do_generate_registry_script"

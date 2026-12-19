@@ -9,8 +9,8 @@ SRCNAME = "grpc-go"
 PKG_NAME = "google.golang.org/grpc"
 SRC_URI = "git://github.com/grpc/${SRCNAME}.git;destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/src/${PKG_NAME};nobranch=1;protocol=https"
 
-SRCREV = "caf0772c2bcb8bc15d43eb53448e921f34f0b7e8"
-PV = "1.81.1+git"
+SRCREV = "a25e0fe9530f67e361a17bf95fcdbb62c5af1d9a"
+PV = "1.86.0+git"
 
 # NO-OP the do compile rule because this recipe is source only.
 do_compile() {

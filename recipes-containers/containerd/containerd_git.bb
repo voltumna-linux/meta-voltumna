@@ -37,7 +37,7 @@ GO_IMPORT = "import"
 
 INSANE_SKIP:${PN} += "ldflags"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
     export GOARCH="${TARGET_GOARCH}"

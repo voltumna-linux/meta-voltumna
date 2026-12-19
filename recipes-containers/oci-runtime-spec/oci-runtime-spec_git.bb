@@ -9,7 +9,7 @@ SRCNAME = "runtime-spec"
 PKG_NAME = "github.com/opencontainers/${SRCNAME}"
 SRC_URI = "git://${PKG_NAME};destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/src/${PKG_NAME};branch=main;protocol=https"
 
-SRCREV = "6999a89a76a0329f440d5740497bedb9dd431297"
+SRCREV = "daf62c303ae60555e30974117c51e54a74cc54d7"
 PV = "v1.3.0+git"
 
 # NO-OP the do compile rule because this recipe is source only.
@@ -36,4 +36,4 @@ runtime_spec_file_sysroot_preprocess () {
 
 FILES:${PN} += "${prefix}/local/go/src/${PKG_NAME}/*"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

@@ -2,14 +2,14 @@ DESCRIPTION = "The OCI Image Format project creates and maintains the software s
 HOMEPAGE = "https://github.com/opencontainers/image-spec"
 SECTION = "devel/go"
 LICENSE = "Apache-2.0"
-LIC_FILES_CHKSUM = "file://src/${PKG_NAME}/LICENSE;md5=27ef03aa2da6e424307f102e8b42621d"
+LIC_FILES_CHKSUM = "file://src/${PKG_NAME}/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 SRCNAME = "image-spec"
 
 PKG_NAME = "github.com/opencontainers/${SRCNAME}"
 SRC_URI = "git://${PKG_NAME};destsuffix=${BB_GIT_DEFAULT_DESTSUFFIX}/src/${PKG_NAME};branch=main;protocol=https"
 
-SRCREV = "13cff54902ec9ad6320cbc487a685b66fcd67171"
+SRCREV = "4feed4a6674e59d301b9294f187ac46acb2de99f"
 PV = "v1.1.1"
 
 # NO-OP the do compile rule because this recipe is source only.
@@ -36,4 +36,4 @@ image_spec_file_sysroot_preprocess () {
 
 FILES:${PN} += "${prefix}/local/go/src/${PKG_NAME}/*"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

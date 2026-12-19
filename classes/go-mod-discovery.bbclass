@@ -52,6 +52,17 @@
 #                                 Default: "${TAGS}" (uses recipe's TAGS variable if set)
 #                                 Example: "netcgo osusergo static_build"
 #
+#   GO_MOD_DISCOVERY_PREPARE    - Shell function to run before the discovery
+#                                 go build, for sources that need generated
+#                                 code first (mconfig, go generate, ...).
+#                                 Runs only in the discovery task, with its
+#                                 environment (online GOPROXY, discovery
+#                                 GOMODCACHE) and in GO_MOD_DISCOVERY_SRCDIR.
+#                                 When set, discovery also runs after
+#                                 do_patch. Never part of a normal build.
+#                                 Default: "" (none)
+#                                 Example: "myapp_configure"
+#
 #   GO_MOD_DISCOVERY_LDFLAGS    - Linker flags for go build
 #                                 Default: "-w -s"
 #                                 Example: "-X main.version=${PV} -w -s"
@@ -95,8 +106,15 @@
 #                                      when do_compile builds multiple
 #                                      binaries with a wider import graph
 #                                      than the discovery's single
-#                                      BUILD_TARGET. Falls back to the
-#                                      GOMODCACHE walk when unset.
+#                                      BUILD_TARGET. When unset, the scan
+#                                      falls back to the GOMODCACHE walk or
+#                                      `go list -m all`, which can list
+#                                      modules the build never unpacks
+#                                      (test deps, older discovery runs),
+#                                      and do_populate_lic then fails.
+#                                      Recipes that want license tracking
+#                                      should set it to the targets
+#                                      do_compile builds.
 #                                    Default: "" (scan enabled)
 #
 # WORKFLOW EXAMPLES:
@@ -122,6 +140,7 @@
 
 # Required variable (must be set by recipe)
 GO_MOD_DISCOVERY_BUILD_TARGET ?= ""
+GO_MOD_DISCOVERY_PREPARE ?= ""
 
 # Optional variables with sensible defaults for standard Go recipe layout
 GO_MOD_DISCOVERY_SRCDIR ?= "${S}/src/import"
@@ -215,7 +234,8 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
     unset GODEBUG
 
     # Build tags from recipe configuration
-    TAGS="${GO_MOD_DISCOVERY_BUILD_TAGS}"
+    # A shell variable named TAGS would collide with the bitbake TAGS variable
+    discovery_tags="${GO_MOD_DISCOVERY_BUILD_TAGS}"
 
     cd "${GO_MOD_DISCOVERY_SRCDIR}"
 
@@ -226,7 +246,7 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
     echo "GOPROXY:       ${GOPROXY}"
     echo "Source dir:    ${GO_MOD_DISCOVERY_SRCDIR}"
     echo "Build target:  ${GO_MOD_DISCOVERY_BUILD_TARGET}"
-    echo "Build tags:    ${TAGS:-<none>}"
+    echo "Build tags:    ${discovery_tags:-<none>}"
     echo "LDFLAGS:       ${GO_MOD_DISCOVERY_LDFLAGS}"
     echo ""
 
@@ -240,6 +260,12 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
         git -C "${GO_MOD_DISCOVERY_SRCDIR}" checkout go.sum
     fi
 
+    if [ -n "${GO_MOD_DISCOVERY_PREPARE}" ]; then
+        echo "Running GO_MOD_DISCOVERY_PREPARE: ${GO_MOD_DISCOVERY_PREPARE}"
+        ${GO_MOD_DISCOVERY_PREPARE}
+        cd "${GO_MOD_DISCOVERY_SRCDIR}"
+    fi
+
     # Use native go binary
     GO_NATIVE="${STAGING_DIR_NATIVE}${bindir_native}/go"
 
@@ -247,8 +273,8 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
     echo "Running: go build (to discover all modules)..."
 
     BUILD_CMD="${GO_NATIVE} build -v -trimpath"
-    if [ -n "${TAGS}" ]; then
-        BUILD_CMD="${BUILD_CMD} -tags \"${TAGS}\""
+    if [ -n "$discovery_tags" ]; then
+        BUILD_CMD="${BUILD_CMD} -tags \"$discovery_tags\""
     fi
     BUILD_CMD="${BUILD_CMD} -ldflags \"${GO_MOD_DISCOVERY_LDFLAGS}\""
 
@@ -317,11 +343,21 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
 # and are rarely needed for discovery (they typically fix runtime behavior, not dependencies)
 addtask discover_modules after do_unpack
 do_discover_modules[depends] = "${PN}:do_prepare_recipe_sysroot"
-do_discover_modules[network] = "1"
-do_discover_modules[nostamp] = "1"
+do_discover_modules[network] = True
+do_discover_modules[nostamp] = True
 do_discover_modules[vardeps] += "GO_MOD_DISCOVERY_DIR GO_MOD_DISCOVERY_SRCDIR \
     GO_MOD_DISCOVERY_BUILD_TARGET GO_MOD_DISCOVERY_BUILD_TAGS \
-    GO_MOD_DISCOVERY_LDFLAGS GO_MOD_DISCOVERY_GOPATH GO_MOD_DISCOVERY_OUTPUT"
+    GO_MOD_DISCOVERY_LDFLAGS GO_MOD_DISCOVERY_GOPATH GO_MOD_DISCOVERY_OUTPUT \
+    GO_MOD_DISCOVERY_PREPARE ${GO_MOD_DISCOVERY_PREPARE}"
+
+# A prepare function generates code from the patched source (a recipe's
+# configure step usually depends on its patches), so discovery waits for
+# do_patch when one is set
+python () {
+    if d.getVar('GO_MOD_DISCOVERY_PREPARE'):
+        bb.build.addtask('do_discover_modules', None, 'do_patch', d)
+        bb.build.addtask('do_discover_and_generate', None, 'do_patch', d)
+}
 
 # =============================================================================
 # TASK 2: do_extract_modules - Extract metadata from cache
@@ -381,7 +417,7 @@ Run 'bitbake ${PN} -c discover_modules' first to populate the cache."
 }
 
 addtask extract_modules
-do_extract_modules[nostamp] = "1"
+do_extract_modules[nostamp] = True
 do_extract_modules[vardeps] += "GO_MOD_DISCOVERY_DIR GO_MOD_DISCOVERY_MODULES_JSON"
 
 # =============================================================================
@@ -454,6 +490,9 @@ Or run 'bitbake ${PN} -c show_upgrade_commands' to see manual options."
         for target in ${GO_MOD_DISCOVERY_LICENSE_TARGETS}; do
             LICENSE_FLAGS="${LICENSE_FLAGS} --build-target ${target}"
         done
+        if [ -z "${GO_MOD_DISCOVERY_LICENSE_TARGETS}" ]; then
+            bbnote "GO_MOD_DISCOVERY_LICENSE_TARGETS is not set; the license scan may list modules the build does not unpack"
+        fi
         # Known license texts and variant hashes from other layers, as
         # OE-core's license finder uses them. BBPATH is colon-separated,
         # e.g. "/poky/meta-poky:/poky/meta:/poky/meta-virtualization"
@@ -496,12 +535,12 @@ Or run 'bitbake ${PN} -c show_upgrade_commands' to see manual options."
 }
 
 addtask generate_modules
-do_generate_modules[nostamp] = "1"
+do_generate_modules[nostamp] = True
 # The generator verifies every discovered commit by git-fetching from origin.
 # Without [network], bitbake's fetcher sandbox denies DNS and every verify
 # fails with "Could not resolve host" -- indistinguishable from a real
 # transport outage. Same rationale as do_discover_modules[network].
-do_generate_modules[network] = "1"
+do_generate_modules[network] = True
 do_generate_modules[vardeps] += "GO_MOD_DISCOVERY_MODULES_JSON GO_MOD_DISCOVERY_GIT_REPO \
     GO_MOD_DISCOVERY_GIT_REF GO_MOD_DISCOVERY_RECIPEDIR GO_MOD_DISCOVERY_SKIP_LICENSES"
 do_generate_modules[postfuncs] = "do_show_hybrid_recommendation"
@@ -598,8 +637,8 @@ python do_discover_and_generate_setdeps() {
 # Run after do_unpack but NOT after do_patch - patches often fail during uprevs
 addtask discover_and_generate after do_unpack
 do_discover_and_generate[depends] = "${PN}:do_prepare_recipe_sysroot"
-do_discover_and_generate[network] = "1"
-do_discover_and_generate[nostamp] = "1"
+do_discover_and_generate[network] = True
+do_discover_and_generate[nostamp] = True
 do_discover_and_generate[postfuncs] = "do_discover_modules do_extract_modules do_generate_modules do_show_hybrid_recommendation"
 
 # =============================================================================
@@ -616,7 +655,7 @@ do_clean_discovery() {
 }
 
 addtask clean_discovery
-do_clean_discovery[nostamp] = "1"
+do_clean_discovery[nostamp] = True
 do_clean_discovery[vardeps] += "GO_MOD_DISCOVERY_DIR"
 
 # =============================================================================
@@ -718,7 +757,7 @@ python do_show_upgrade_commands() {
 }
 
 addtask show_upgrade_commands
-do_show_upgrade_commands[nostamp] = "1"
+do_show_upgrade_commands[nostamp] = True
 do_show_upgrade_commands[vardeps] += "GO_MOD_DISCOVERY_GIT_REPO GO_MOD_DISCOVERY_GIT_REF \
     GO_MOD_DISCOVERY_RECIPEDIR GO_MOD_DISCOVERY_DIR GO_MOD_DISCOVERY_MODULES_JSON"
 
@@ -771,4 +810,4 @@ python do_update_license_hashes() {
 }
 
 addtask update_license_hashes
-do_update_license_hashes[nostamp] = "1"
+do_update_license_hashes[nostamp] = True

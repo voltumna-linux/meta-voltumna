@@ -65,7 +65,7 @@ class BootimgEfiXenPlugin(SourcePlugin):
                 kernel_options = bootloader.append.strip()
 
         kernel = get_bitbake_var("KERNEL_IMAGETYPE")
-        if get_bitbake_var("INITRAMFS_IMAGE_BUNDLE") == "1":
+        if get_bitbake_var("INITRAMFS_IMAGE_BUNDLE") == "True":
             if get_bitbake_var("INITRAMFS_IMAGE"):
                 kernel = "%s-%s.bin" % \
                     (get_bitbake_var("KERNEL_IMAGETYPE"),
@@ -154,7 +154,7 @@ class BootimgEfiXenPlugin(SourcePlugin):
         # Install dom0 kernel — xen.efi resolves paths in xen.cfg
         # relative to its own directory (EFI/BOOT/)
         kernel = get_bitbake_var("KERNEL_IMAGETYPE")
-        if get_bitbake_var("INITRAMFS_IMAGE_BUNDLE") == "1":
+        if get_bitbake_var("INITRAMFS_IMAGE_BUNDLE") == "True":
             if get_bitbake_var("INITRAMFS_IMAGE"):
                 kernel = "%s-%s.bin" % \
                     (get_bitbake_var("KERNEL_IMAGETYPE"),

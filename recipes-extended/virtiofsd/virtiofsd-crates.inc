@@ -95,11 +95,11 @@ SRC_URI += " \
     crate://crates.io/utf8parse/0.2.1 \
     crate://crates.io/uuid/1.11.0 \
     crate://crates.io/version_check/0.9.4 \
-    crate://crates.io/vhost/0.16.0 \
-    crate://crates.io/vhost-user-backend/0.22.0 \
+    crate://crates.io/vhost/0.18.1 \
+    crate://crates.io/vhost-user-backend/0.24.1 \
     crate://crates.io/virtio-bindings/0.2.7 \
-    crate://crates.io/virtio-queue/0.17.0 \
-    crate://crates.io/vm-memory/0.17.1 \
+    crate://crates.io/virtio-queue/0.18.0 \
+    crate://crates.io/vm-memory/0.18.0 \
     crate://crates.io/vmm-sys-util/0.15.0 \
     crate://crates.io/wasi/0.11.0+wasi-snapshot-preview1 \
     crate://crates.io/winapi/0.3.9 \
@@ -212,11 +212,11 @@ SRC_URI[unicode-ident-1.0.2.sha256sum] = "15c61ba63f9235225a22310255a29b806b907c
 SRC_URI[utf8parse-0.2.1.sha256sum] = "711b9620af191e0cdc7468a8d14e709c3dcdb115b36f838e601583af800a370a"
 SRC_URI[uuid-1.11.0.sha256sum] = "f8c5f0a0af699448548ad1a2fbf920fb4bee257eae39953ba95cb84891a0446a"
 SRC_URI[version_check-0.9.4.sha256sum] = "49874b5167b65d7193b8aba1567f5c7d93d001cafc34600cee003eda787e483f"
-SRC_URI[vhost-0.16.0.sha256sum] = "ee90657203a8644e9a0860a0db6a7887d8ef0c7bc09fc22dfa4ae75df65bac86"
-SRC_URI[vhost-user-backend-0.22.0.sha256sum] = "d5925983d8fb537752ad3e26604c0a17abfa5de77cb6773a096c8a959c9eca0f"
+SRC_URI[vhost-0.18.1.sha256sum] = "8feccbba622dfd3ac9e94767ea73a39ee470c4b0917bb5627a2d998d8338cfd3"
+SRC_URI[vhost-user-backend-0.24.1.sha256sum] = "f990acd1cc109fe2d1b7fdb14e85a0015da07a27fa7b3832241382acfb3e1633"
 SRC_URI[virtio-bindings-0.2.7.sha256sum] = "091f1f09cfbf2a78563b562e7a949465cce1aef63b6065645188d995162f8868"
-SRC_URI[virtio-queue-0.17.0.sha256sum] = "e358084f32ed165fddb41d98ff1b7ff3c08b9611d8d6114a1b422e2e85688baf"
-SRC_URI[vm-memory-0.17.1.sha256sum] = "f39348a049689cabd3377cdd9182bf526ec76a6f823b79903896452e9d7a7380"
+SRC_URI[virtio-queue-0.18.0.sha256sum] = "f631bfd09362a9b17f0cfd5ca3b0a1b179d153fa276f9ce86919d560891e61d6"
+SRC_URI[vm-memory-0.18.0.sha256sum] = "9b55e753c7725603745cb32b2287ef7ef3da05c03c7702cda3fa8abe25ae0465"
 SRC_URI[vmm-sys-util-0.15.0.sha256sum] = "506c62fdf617a5176827c2f9afbcf1be155b03a9b4bf9617a60dbc07e3a1642f"
 SRC_URI[wasi-0.11.0+wasi-snapshot-preview1.sha256sum] = "9c8d87e72b64a3b4db28d11ce29237c246188f4f51057d65a7eab63b7987e423"
 SRC_URI[winapi-0.3.9.sha256sum] = "5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419"
