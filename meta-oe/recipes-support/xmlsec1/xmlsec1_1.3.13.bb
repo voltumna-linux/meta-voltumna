@@ -26,7 +26,7 @@ SRC_URI = "https://github.com/lsh123/xmlsec/releases/download/${PV}/${BP}.tar.gz
 SRC_URI[sha256sum] = "7e500061eed734c55d74c786998e7562e55b1aaa72a2dff8ce3130b4c5b832d5"
 
 UPSTREAM_CHECK_URI = "https://github.com/lsh123/xmlsec/releases"
-UPSTREAM_CHECK_REGEX = "releases/tag/(?P<pver>\d+(\.\d+)+)"
+UPSTREAM_CHECK_REGEX = 'releases/tag/(?P<pver>\d+(\.\d+)+)"'
 
 inherit autotools-brokensep ptest pkgconfig
 
@@ -52,7 +52,7 @@ RDEPENDS:${PN}-ptest += "${PN}-dev"
 INSANE_SKIP:${PN}-ptest += "dev-deps"
 
 # The ptests are not buildable now that pkgconf is being used, disable until fixed.
-PTEST_ENABLED = "0"
+PTEST_ENABLED = False
 
 PTEST_EXTRA_ARGS = "top_srcdir=${S} top_builddir=${B}"
 

@@ -28,6 +28,7 @@ SRC_URI += " \
     file://0001-dbus-client-tests-wait-for-each-event-in-the-gpiocli.patch \
     file://0002-tests-edge-event-fix-races-when-reading-more-events-.patch \
     file://0003-tests-edge-event-don-t-depend-on-event-order-in-the-.patch \
+    file://0004-tests-edge-event-wait-for-all-events-in-the-index-ou.patch \
 "
 
 SRC_URI[sha256sum] = "dc48fb87cd72019745acb201599caf559556b5d913844df0ed011067d19e9a6b"
@@ -116,7 +117,7 @@ GROUPADD_PARAM:${PN}-manager = "--system gpio"
 USERADD_PARAM:${PN}-manager = "--system -M -s /bin/nologin -g gpio gpio-manager"
 
 RDEPENDS:${PN}-ptest += " \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'bash ${VIRTUAL-RUNTIME_dbus} glib-2.0-utils libgpiod-manager-cfg shunit2', '', d)} \
+    ${@'bash ${VIRTUAL-RUNTIME_dbus} glib-2.0-utils libgpiod-manager-cfg shunit2' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 RRECOMMENDS:${PN}-gpiosim += "kernel-module-gpio-sim kernel-module-configfs"
 INSANE_SKIP:${PN}-ptest += "buildpaths"

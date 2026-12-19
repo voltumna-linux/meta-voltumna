@@ -46,6 +46,7 @@ SRC_URI += "file://run-ptest \
             file://0001-selftests-net-udpgro_fwd-don-t-hang-when-the-iperf3-.patch \
             file://0001-selftests-net-udpgro_fwd-skip-the-UDP-tunnel-tests-w.patch \
             file://0001-selftests-net-icmp-skip-without-tcpdump.patch \
+            file://0001-selftests-cgroup-wait-for-the-frozen-state-in-test_f.patch \
             ${@bb.utils.contains('PACKAGECONFIG', 'mm', '${MM_PATCH}', '', d)} \
             "
 
@@ -146,7 +147,7 @@ EXTRA_OEMAKE = '\
     CC="${CC} ${DEBUG_PREFIX_MAP}" \
     AR="${AR}" \
     LD="${LD}" \
-    CLANG="clang -fno-stack-protector -target ${TARGET_ARCH} ${TOOLCHAIN_OPTIONS} ${DEBUG_PREFIX_MAP} -ffile-prefix-map=${STAGING_KERNEL_BUILDDIR}=/usr/src/kernel -isystem ${S} -D__WORDSIZE=\'64\' -Wno-error=unused-command-line-argument" \
+    CLANG="clang -fno-stack-protector -target ${TARGET_ARCH} ${TOOLCHAIN_OPTIONS} ${DEBUG_PREFIX_MAP} -ffile-prefix-map=${KBUILD_OUTPUT}=/usr/src/kernel -isystem ${S} -D__WORDSIZE=\'64\' -Wno-error=unused-command-line-argument" \
     DESTDIR="${D}" \
     V=1 \
 '
@@ -157,6 +158,12 @@ EXTRA_OEMAKE:append:toolchain-clang = "\
 "
 
 CLEANBROKEN = True
+
+# module-base exports KBUILD_OUTPUT=${STAGING_KERNEL_BUILDDIR}, which would
+# make the headers and selftests build modify the shared kernel build
+# artifacts while external modules are being built against them.
+export KBUILD_OUTPUT = "${WORKDIR}/kbuild"
+do_compile[cleandirs] += "${KBUILD_OUTPUT}"
 
 KERNEL_SELFTEST_SRC ?= "Makefile \
                         Documentation/netlink \
@@ -202,7 +209,7 @@ either install it and add it to HOSTTOOLS, or add clang-native from meta-clang t
     # Add kernel headers to CFLAGS to fix PTP selftest compilation
     # Required for PTP_MASK_CLEAR_ALL and PTP_MASK_EN_SINGLE definitions
     # introduced in kernel v6.7 (commit c5a445b)
-    export CFLAGS="${CFLAGS} -I${STAGING_KERNEL_BUILDDIR}/usr/include"
+    export CFLAGS="${CFLAGS} -I${KBUILD_OUTPUT}/usr/include"
 
     oe_runmake -C ${S}/tools/testing/selftests TARGETS="${TEST_LIST}"
 }
