@@ -356,14 +356,14 @@ do_patch() {
 	cd ${S}
 
 	check_git_config
-	if [ "${KERNEL_DEBUG_TIMESTAMPS}" != "1" ]; then
+	if [ "${@bb.utils.to_boolean(d.getVar('KERNEL_DEBUG_TIMESTAMPS'), False)}" != "True" ]; then
 		reproducible_git_committer_author
 	fi
 	meta_dir=$(kgit --meta)
 	(cd ${meta_dir}; ln -sf patch.queue series)
 	if [ -f "${meta_dir}/series" ]; then
 		kgit_extra_args=""
-		if [ "${KERNEL_DEBUG_TIMESTAMPS}" != "1" ]; then
+		if [ "${@bb.utils.to_boolean(d.getVar('KERNEL_DEBUG_TIMESTAMPS'), False)}" != "True" ]; then
 		    kgit_extra_args="--commit-sha author"
 		fi
 		kgit-s2q --gen -v $kgit_extra_args --patches .kernel-meta/
@@ -441,7 +441,7 @@ do_kernel_checkout() {
 		rm -f .gitignore
 		git init
 		check_git_config
-		if [ "${KERNEL_DEBUG_TIMESTAMPS}" != "1" ]; then
+		if [ "${@bb.utils.to_boolean(d.getVar('KERNEL_DEBUG_TIMESTAMPS'), False)}" != "True" ]; then
 			reproducible_git_committer_author
 		fi
 		git add .
@@ -522,6 +522,19 @@ do_config_analysis[depends] += "kern-tools-native:do_populate_sysroot"
 CONFIG_AUDIT_FILE ?= "${WORKDIR}/config-audit.txt"
 CONFIG_ANALYSIS_FILE ?= "${WORKDIR}/config-analysis.txt"
 
+# Run a kern-tools command and return its stdout. A non-zero exit is
+# fatal, with the command's stdout and stderr in the message. On success
+# the tools can still print run-time warnings on stderr, so log them
+# rather than dropping them.
+def kernel_tools_output(cmd, errmsg, **kwargs):
+    import subprocess
+    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **kwargs)
+    if p.returncode != 0:
+        bb.fatal("%s when running '%s': %s\n%s" % (errmsg, " ".join(cmd), p.stdout, p.stderr))
+    if p.stderr:
+        bb.note("'%s' reported:\n%s" % (" ".join(cmd), p.stderr))
+    return p.stdout
+
 python do_config_analysis() {
     import re, string, sys, subprocess
 
@@ -547,18 +560,12 @@ python do_config_analysis() {
     for c in config:
         for action in ["analysis","audit"]:
             if action == "analysis":
-                try:
-                    analysis = subprocess.check_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--blame', c], cwd=s, stderr=subprocess.PIPE, text=True, env=env)
-                except subprocess.CalledProcessError as e:
-                    bb.fatal( "config analysis failed when running '%s': %s\n%s" % (" ".join(e.cmd), e.output, e.stderr))
+                analysis = kernel_tools_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--blame', c], "config analysis failed", cwd=s, env=env)
 
                 outfile = d.getVar( 'CONFIG_ANALYSIS_FILE' )
 
             if action == "audit":
-                try:
-                    analysis = subprocess.check_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--summary', '--extended', '--sanity', c], cwd=s, stderr=subprocess.PIPE, text=True, env=env )
-                except subprocess.CalledProcessError as e:
-                    bb.fatal( "config analysis failed when running '%s': %s\n%s" % (" ".join(e.cmd), e.output, e.stderr))
+                analysis = kernel_tools_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--summary', '--extended', '--sanity', c], "config analysis failed", cwd=s, env=env)
 
                 outfile = d.getVar( 'CONFIG_AUDIT_FILE' )
 
@@ -589,14 +596,11 @@ python do_kernel_configcheck() {
     s = d.getVar('S')
 
     # if KMETA isn't set globally by a recipe using this routine, use kgit to
-    # locate or create the meta directory. Otherwise, kconf_check is not
-    # passed a valid meta-series for processing
+    # locate or create the meta directory. The audit results are written to
+    # its cfg/ directory.
     kmeta = d.getVar("KMETA")
     if not kmeta or not os.path.exists('{}/{}'.format(s,kmeta)):
-        try:
-            kmeta = subprocess.check_output(['kgit', '--meta'], cwd=d.getVar('S'), stderr=subprocess.PIPE, text=True).rstrip()
-        except subprocess.CalledProcessError as e:
-            bb.fatal( "configcheck failed: %s\n%s" % (e.output, e.stderr))
+        kmeta = kernel_tools_output(['kgit', '--meta'], "configcheck failed", cwd=d.getVar('S')).rstrip()
 
     env = os.environ.copy()
     env['PATH'] = "%s:%s%s" % (d.getVar('PATH'), s, "/scripts/util/")
@@ -610,10 +614,7 @@ python do_kernel_configcheck() {
     if 'clang' in toolchain:
         env['CLANG_FLAGS'] = " -fintegrated-as"
 
-    try:
-        configs = subprocess.check_output(['scc', '--configs', '-o', s + '/.kernel-meta'], stderr=subprocess.PIPE, text=True, env=env)
-    except subprocess.CalledProcessError as e:
-        bb.fatal( "Cannot gather config fragments for audit: %s\n%s" % (e.output, e.stderr))
+    configs = kernel_tools_output(['scc', '--configs', '-o', s + '/.kernel-meta'], "Cannot gather config fragments for audit", env=env)
 
     config_check_visibility = int(d.getVar("KCONF_AUDIT_LEVEL") or 0)
     bsp_check_visibility = int(d.getVar("KCONF_BSP_AUDIT_LEVEL") or 0)
@@ -629,10 +630,7 @@ python do_kernel_configcheck() {
        extra_params = "--classify"
 
     # category #1: mismatches
-    try:
-        analysis = subprocess.check_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--mismatches', extra_params], cwd=s, stderr=subprocess.PIPE, env=env, text=True )
-    except subprocess.CalledProcessError as e:
-        bb.fatal( "config analysis failed when running '%s': %s\n%s" % (" ".join(e.cmd), e.output, e.stderr))
+    analysis = kernel_tools_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--mismatches', extra_params], "config analysis failed", cwd=s, env=env)
 
     if analysis:
         outfile = "{}/{}/cfg/mismatch.txt".format( s, kmeta )
@@ -651,10 +649,7 @@ python do_kernel_configcheck() {
     extra_params = ""
     if bsp_check_visibility > 1:
         extra_params = "--strict"
-    try:
-        analysis = subprocess.check_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--invalid', extra_params], cwd=s, stderr=subprocess.PIPE, env=env, text=True )
-    except subprocess.CalledProcessError as e:
-        bb.fatal( "config analysis failed when running '%s': %s\n%s" % (" ".join(e.cmd), e.output, e.stderr))
+    analysis = kernel_tools_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--invalid', extra_params], "config analysis failed", cwd=s, env=env)
 
     if analysis:
         outfile = "{}/{}/cfg/invalid.txt".format(s,kmeta)
@@ -670,10 +665,7 @@ python do_kernel_configcheck() {
                 warnings_detected = True
 
     # category #3: redefined options (this is pretty verbose and is debug only)
-    try:
-        analysis = subprocess.check_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--sanity'], cwd=s, stderr=subprocess.PIPE, env=env, text=True)
-    except subprocess.CalledProcessError as e:
-        bb.fatal( "config analysis failed when running '%s': %s\n%s" % (" ".join(e.cmd), e.output, e.stderr))
+    analysis = kernel_tools_output(['symbol_why.py', '--dotconfig',  '{}'.format( d.getVar('B') + '/.config' ), '--sanity'], "config analysis failed", cwd=s, env=env)
 
     if analysis:
         outfile = "{}/{}/cfg/redefinition.txt".format(s,kmeta)

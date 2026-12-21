@@ -23,7 +23,7 @@ SRC_URI[sha256sum] = "3addbc00da01846b232fb3bc453538ea5468da43033f21bb345cb1e907
 
 UPSTREAM_CHECK_REGEX = "nettle-(?P<pver>\d+(\.\d+)+)\.tar"
 
-inherit autotools ptest multilib_header lib_package
+inherit autotools ptest ptest-skip-executable multilib_header lib_package
 
 EXTRA_OECONF = "--disable-openssl --enable-ld-version-script"
 # configure checks for the OpenSSL headers even with --disable-openssl,
@@ -55,13 +55,24 @@ do_install_ptest() {
 
         # Install a symlink for dlopen-test
         ln -sr ${D}${libdir}/libnettle.so.*.* ${D}${PTEST_PATH}/libnettle.so
-        # These examples are needed for pkcs1-conv-test
-        install ${B}/examples/rsa-sign ${B}/examples/rsa-verify ${D}${PTEST_PATH}/testsuite/
-        # Fix build-time relative paths
-        sed -i -e 's|../tools/|${bindir}/|g' ${D}${PTEST_PATH}/testsuite/*-test
-        sed -i -e 's|../examples/|./|g' ${D}${PTEST_PATH}/testsuite/*-test
+
+        # The tools tests run ./<tool> and ../examples/rsa-*
+        install -d ${D}${PTEST_PATH}/tools ${D}${PTEST_PATH}/examples
+        cd ${B}/tools
+        for t in $(makefile-getvar Makefile TS_ALL); do
+                install ${S}/tools/$t ${D}${PTEST_PATH}/tools/
+        done
+        for t in $(makefile-getvar Makefile TARGETS); do
+                [ -e ${D}${bindir}/$t ] || bbfatal "$t is not installed in ${bindir}"
+                ln -s ${bindir}/$t ${D}${PTEST_PATH}/tools/$t
+        done
+        install ${B}/examples/rsa-sign ${B}/examples/rsa-verify ${D}${PTEST_PATH}/examples/
 }
 
 RDEPENDS:${PN}-ptest += "${PN}-bin"
+
+PTEST_SKIP_EXECUTABLE_BASEDIR = "${PTEST_PATH}/testsuite"
+PTEST_SKIP_EXECUTABLE[sha1-huge-test] = "Long run time"
+PTEST_SKIP_EXECUTABLE[symbols-test] = "Needs static libraries"
 
 BBCLASSEXTEND = "native nativesdk"
