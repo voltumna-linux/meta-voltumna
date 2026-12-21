@@ -222,8 +222,6 @@ python do_rootfs_wicenv () {
         for var in wicvars.split():
             value = d.getVar(var)
             if value:
-                # getVar() returns a real bool for boolean variables (e.g. INITRAMFS_IMAGE_BUNDLE);
-                # serialize it the same way ${VAR} expansion does
                 envf.write('%s="%s"\n' % (var, str(value).strip()))
     envf.close()
 }

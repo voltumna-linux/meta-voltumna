@@ -136,11 +136,11 @@ class FitImageTestCase(OESelftestTestCase):
             },
             # Capability: ATF + TEE nodes in the U-Boot FIT image
             "_cap_atf_tee": {
-                "UBOOT_FIT_TEE": "1",
+                "UBOOT_FIT_TEE": "True",
                 "UBOOT_FIT_TEE_IMAGE": "${TOPDIR}/tee-dummy.bin",
                 "UBOOT_FIT_TEE_LOADADDRESS": "0x80180000",
                 "UBOOT_FIT_TEE_ENTRYPOINT": "0x80180000",
-                "UBOOT_FIT_ARM_TRUSTED_FIRMWARE": "1",
+                "UBOOT_FIT_ARM_TRUSTED_FIRMWARE": "True",
                 "UBOOT_FIT_ARM_TRUSTED_FIRMWARE_IMAGE": "${TOPDIR}/atf-dummy.bin",
                 "UBOOT_FIT_ARM_TRUSTED_FIRMWARE_LOADADDRESS": "0x80280000",
                 "UBOOT_FIT_ARM_TRUSTED_FIRMWARE_ENTRYPOINT": "0x80280000",
@@ -346,11 +346,11 @@ class FitImageTestCase(OESelftestTestCase):
         This is needed for testing the presence of the corresponding nodes in the its file and the FIT image.
         For arm64 this is more or less a hard dependency because the BL31 binary is needed for the build to succeed.
         """
-        if bb_vars.get('UBOOT_FIT_ARM_TRUSTED_FIRMWARE') == "1":
+        if bb.utils.to_boolean(bb_vars.get('UBOOT_FIT_ARM_TRUSTED_FIRMWARE'), False):
             dummy_atf = os.path.join(self.builddir, bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE_IMAGE'])
             FitImageTestCase._gen_elf64_dummy(dummy_atf)
 
-        if bb_vars.get('UBOOT_FIT_TEE') == "1":
+        if bb.utils.to_boolean(bb_vars.get('UBOOT_FIT_TEE'), False):
             dummy_tee = os.path.join(self.builddir, bb_vars['UBOOT_FIT_TEE_IMAGE'])
             FitImageTestCase._gen_elf64_dummy(dummy_tee)
 
@@ -2081,9 +2081,9 @@ class UBootFitImageTests(FitImageTestCase):
     def _get_req_its_paths(self, bb_vars):
         # image nodes
         images = [ 'uboot', 'fdt',  ]
-        if bb_vars['UBOOT_FIT_TEE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_TEE'], False):
             images.append('tee')
-        if bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'], False):
             images.append('atf')
         images += UBootFitImageTests._get_uboot_loadables(bb_vars)
         # if bb_vars['UBOOT_FIT_USER_SETTINGS']:
@@ -2091,9 +2091,9 @@ class UBootFitImageTests(FitImageTestCase):
         # configuration nodes
         configurations = UBootFitImageTests._get_uboot_configurations(bb_vars)
 
-        spl_sign_enable = bb_vars['SPL_SIGN_ENABLE'] == "1"
-        spl_sign_individual = spl_sign_enable and bb_vars['SPL_SIGN_INDIVIDUAL'] == "1"
-        spl_sign_conf = spl_sign_enable and bb_vars['SPL_SIGN_CONF'] == "1"
+        spl_sign_enable = bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False)
+        spl_sign_individual = spl_sign_enable and bb.utils.to_boolean(bb_vars['SPL_SIGN_INDIVIDUAL'], False)
+        spl_sign_conf = spl_sign_enable and bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False)
 
         # Create a list of paths for all image and configuration nodes
         req_its_paths = []
@@ -2134,7 +2134,7 @@ class UBootFitImageTests(FitImageTestCase):
             'arch = "%s";' % bb_vars['UBOOT_ARCH'],
             'compression = "none";',
         ]
-        if bb_vars['UBOOT_FIT_TEE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_TEE'], False):
             its_field_check += [
                 'description = "Trusted Execution Environment";',
                 'data = /incbin/("%s");' % bb_vars['UBOOT_FIT_TEE_IMAGE'],
@@ -2146,7 +2146,7 @@ class UBootFitImageTests(FitImageTestCase):
                 'compression = "none";',
             ]
             loadables.append("tee")
-        if bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'], False):
             its_field_check += [
                 'description = "ARM Trusted Firmware";',
                 'data = /incbin/("%s");' % bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE_IMAGE'],
@@ -2180,7 +2180,7 @@ class UBootFitImageTests(FitImageTestCase):
             'loadables = "%s";' % '", "'.join(loadables),
             'fdt = "fdt";',
         ]
-        if bb_vars['SPL_SIGN_ENABLE'] == "1" and bb_vars['SPL_SIGN_CONF'] == "1":
+        if bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False) and bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False):
             sign_images = []
             if bb_vars.get('UBOOT_FIT_CONF_FIRMWARE'):
                 sign_images.append("firmware")
@@ -2198,7 +2198,7 @@ class UBootFitImageTests(FitImageTestCase):
                 sign_images.append("firmware")
             its_field_check.append('loadables = "%s";' % '", "'.join(settings['loadables']))
             sign_images.append("loadables")
-            if bb_vars['SPL_SIGN_ENABLE'] == "1" and bb_vars['SPL_SIGN_CONF'] == "1":
+            if bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False) and bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False):
                 its_field_check.append('sign-images = "%s";' % '", "'.join(sign_images))
         return its_field_check
 
@@ -2208,7 +2208,7 @@ class UBootFitImageTests(FitImageTestCase):
         return {}
 
     def _get_req_sigvalues_image(self, bb_vars):
-        if bb_vars['SPL_SIGN_ENABLE'] != "1":
+        if not bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False):
             return {}
         req_sigvalues_image = {
             'algo': '"%s,%s"' % (bb_vars['UBOOT_FIT_HASH_ALG'], bb_vars['UBOOT_FIT_SIGN_ALG']),
@@ -2233,14 +2233,14 @@ class UBootFitImageTests(FitImageTestCase):
                 "Type": "Flat Device Tree",
             }
         }
-        if bb_vars['UBOOT_FIT_TEE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_TEE'], False):
             loadables.append("tee")
             req_sections['tee'] = {
                 "Type": "Trusted Execution Environment Image",
                 # "Load Address": bb_vars['UBOOT_FIT_TEE_LOADADDRESS'], not printed by mkimage?
                 # "Entry Point": bb_vars['UBOOT_FIT_TEE_ENTRYPOINT'], not printed by mkimage?
             }
-        if bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'], False):
             loadables.insert(0, "atf")
             req_sections['atf'] = {
                 "Type": "Firmware",
@@ -2278,29 +2278,29 @@ class UBootFitImageTests(FitImageTestCase):
         # Add signing related properties if needed
         uboot_fit_hash_alg = bb_vars['UBOOT_FIT_HASH_ALG']
         uboot_fit_sign_alg = bb_vars['UBOOT_FIT_SIGN_ALG']
-        spl_sign_enable = bb_vars['SPL_SIGN_ENABLE']
+        spl_sign_enable = bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False)
         spl_sign_keyname = bb_vars['SPL_SIGN_KEYNAME']
-        spl_sign_conf = bb_vars['SPL_SIGN_CONF']
-        spl_sign_individual = bb_vars['SPL_SIGN_INDIVIDUAL']
+        spl_sign_conf = bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False)
+        spl_sign_individual = bb.utils.to_boolean(bb_vars['SPL_SIGN_INDIVIDUAL'], False)
         num_signatures = 0
-        if spl_sign_enable == "1":
+        if spl_sign_enable:
             for section in req_sections:
                 if section in configurations:
-                    if spl_sign_conf == "1":
+                    if spl_sign_conf:
                         req_sections[section]['Sign algo'] = "%s,%s:%s" % \
                             (uboot_fit_hash_alg, uboot_fit_sign_alg, spl_sign_keyname)
                         num_signatures += 1
                 else:
-                    if spl_sign_conf == "1":
+                    if spl_sign_conf:
                         req_sections[section]['Hash algo'] = uboot_fit_hash_alg
-                    elif spl_sign_individual == "1":
+                    elif spl_sign_individual:
                         req_sections[section]['Sign algo'] = "%s,%s:%s" % \
                             (uboot_fit_hash_alg, uboot_fit_sign_alg, spl_sign_keyname)
                         num_signatures += 1
         return (req_sections, num_signatures)
 
     def  _check_signing(self, bb_vars, sections, req_sections, num_signatures, uboot_tools_bindir, fitimage_path):
-        if bb_vars['UBOOT_FITIMAGE_ENABLE'] == '1' and bb_vars['SPL_SIGN_ENABLE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FITIMAGE_ENABLE'], False) and bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False):
             self.logger.debug("Verifying signatures in the FIT image")
         else:
             self.logger.debug("FIT image is not signed. Signature verification is not needed.")
@@ -2326,14 +2326,14 @@ class UBootFitImageTests(FitImageTestCase):
             dtc_bindir = FitImageTestCase._setup_native('dtc-native')
             spl_dtb_path = os.path.join(bb_vars['DEPLOY_DIR_IMAGE'], bb_vars['SPL_DTB_IMAGE'])
             key_dtb_path = "/signature/key-" + spl_sign_keyname
-            req_required = "conf" if bb_vars['SPL_SIGN_CONF'] == "1" else "image"
+            req_required = "conf" if bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False) else "image"
             self._verify_dtb_property(dtc_bindir, spl_dtb_path, key_dtb_path, "required", req_required)
             self._verify_dtb_property(dtc_bindir, spl_dtb_path, key_dtb_path, "algo",
                                       "%s,%s" % (uboot_fit_hash_alg, uboot_fit_sign_alg))
             self._verify_dtb_property(dtc_bindir, spl_dtb_path, key_dtb_path, "key-name-hint", spl_sign_keyname)
 
             # Check the signature of each configuration with the key in the SPL DTB
-            if bb_vars['SPL_SIGN_CONF'] == "1":
+            if bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False):
                 for configuration in UBootFitImageTests._get_uboot_configurations(bb_vars):
                     self._verify_fit_image_signature(uboot_tools_bindir, fitimage_path, spl_dtb_path, configuration)
 
@@ -2413,7 +2413,7 @@ class UBootFitImageTests(FitImageTestCase):
 # We need at least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 
 # Enable creation of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
 
 # (U-boot) fitImage properties
 UBOOT_LOADADDRESS = "0x80080000"
@@ -2451,8 +2451,8 @@ UBOOT_FIT_CONF_DESC = "Boot board XYZ config"
 # There's no U-boot defconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2461,7 +2461,7 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
@@ -2475,8 +2475,8 @@ UBOOT_FIT_HASH_ALG = "sha256"
         """
         Summary:     Check if U-Boot FIT image and Image Tree Source (its) are
                      created and signed correctly when the individual images
-                     are signed (SPL_SIGN_INDIVIDUAL = "1") instead of the FIT
-                     configuration (SPL_SIGN_CONF = "0").
+                     are signed (SPL_SIGN_INDIVIDUAL = True) instead of the FIT
+                     configuration (SPL_SIGN_CONF = False).
         Expected:    1) U-Boot its and FIT image are built successfully
                      2) The its file has a signature node in each image node,
                         no image hash nodes and no configuration signature node
@@ -2491,10 +2491,10 @@ UBOOT_FIT_HASH_ALG = "sha256"
 # There's no U-boot defconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the individual U-Boot fitImage images
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
-SPL_SIGN_CONF = "0"
-SPL_SIGN_INDIVIDUAL = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
+SPL_SIGN_CONF = False
+SPL_SIGN_INDIVIDUAL = True
 SPL_SIGN_KEYNAME = "spl-individual-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2503,7 +2503,7 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot individual comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
@@ -2530,8 +2530,8 @@ UBOOT_FIT_HASH_ALG = "sha256"
         machine = self._get_machine_or_skip()
         config = """
 # Enable creation and signing of the U-Boot fitImage, with external data
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2539,7 +2539,7 @@ UBOOT_LOADADDRESS = "0x80000000"
 UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 UBOOT_FIT_MKIMAGE_EXTRA_OPTS = "-E"
 """
@@ -2604,7 +2604,7 @@ UBOOT_FIT_CONF_LOADABLES = "loadable2"
         machine = self._get_machine_or_skip()
         config = """
 # Enable creation of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
 UBOOT_LOADADDRESS = "0x80080000"
 UBOOT_ENTRYPOINT = "0x80080000"
 """ + UBootFitImageTests.UBOOT_FIT_LOADABLES_CONFIG
@@ -2619,7 +2619,7 @@ UBOOT_ENTRYPOINT = "0x80080000"
         """
         Summary:     Check if the images from UBOOT_FIT_LOADABLES are signed
                      like the other images of the U-Boot FIT image when the
-                     individual images are signed (SPL_SIGN_INDIVIDUAL = "1").
+                     individual images are signed (SPL_SIGN_INDIVIDUAL = True).
         Expected:    1) U-Boot its and FIT image are built and signed
                         successfully
                      2) The its file has a signature node in each image node,
@@ -2634,10 +2634,10 @@ UBOOT_ENTRYPOINT = "0x80080000"
         machine = self._get_machine_or_skip()
         config = """
 # Enable creation and signing of the individual U-Boot fitImage images
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
-SPL_SIGN_CONF = "0"
-SPL_SIGN_INDIVIDUAL = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
+SPL_SIGN_CONF = False
+SPL_SIGN_INDIVIDUAL = True
 SPL_SIGN_KEYNAME = "spl-loadables-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2646,7 +2646,7 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot loadables comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 """ + UBootFitImageTests.UBOOT_FIT_LOADABLES_CONFIG
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
@@ -2682,8 +2682,8 @@ UBOOT_FIT_HASH_ALG = "sha256"
         machine = self._get_machine_or_skip()
         config = """
 # Enable creation and signing of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-configurations-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2692,7 +2692,7 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot configurations comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 
 # Two more configurations: pre-ddr boots loadable1 and loads loadable2,
@@ -2744,8 +2744,8 @@ UBOOT_FIT_CONFIGURATION_LOADABLES[minimal] = "uboot"
 # There's no U-boot deconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-cascaded-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2756,7 +2756,7 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart cascaded U-Boot comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 UBOOT_SIGN_ENABLE = True
 UBOOT_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
@@ -2791,7 +2791,7 @@ UBOOT_SIGN_KEYNAME = "cfg-oe-selftest"
 # We need at least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 
 # Enable creation of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
 
 # (U-boot) fitImage properties
 UBOOT_LOADADDRESS = "0x80080000"
@@ -2831,8 +2831,8 @@ UBOOT_FIT_DESC = "A model description"
 # There's no U-boot deconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2840,7 +2840,7 @@ UBOOT_LOADADDRESS = "0x80000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot ATF TEE comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine)
@@ -2934,12 +2934,12 @@ UBOOT_SIGN_KEYDIR = "${TOPDIR}/signing-keys-crt-only"
 # There's no U-boot defconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage (no SPL)
-UBOOT_FITIMAGE_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
 SPL_DTB_BINARY = ""
-SPL_SIGN_ENABLE = "1"
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE"])
         self.write_config(config)

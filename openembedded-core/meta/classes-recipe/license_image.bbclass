@@ -184,9 +184,9 @@ def write_license_files(d, license_manifest, pkg_dic, rootfs):
     # - Just copy the manifest
     # - Copy the manifest and the license directories
     # With both options set we see a .5 M increase in core-image-minimal
-    copy_lic_manifest = d.getVar('COPY_LIC_MANIFEST')
-    copy_lic_dirs = d.getVar('COPY_LIC_DIRS')
-    if rootfs and copy_lic_manifest == "1":
+    copy_lic_manifest = bb.utils.to_boolean(d.getVar('COPY_LIC_MANIFEST'), False)
+    copy_lic_dirs = bb.utils.to_boolean(d.getVar('COPY_LIC_DIRS'), False)
+    if rootfs and copy_lic_manifest:
         rootfs_license_dir = rootfs + d.getVar('ROOTFS_LICENSE_DIR')
         bb.utils.mkdirhier(rootfs_license_dir)
         rootfs_license_manifest = os.path.join(rootfs_license_dir,
@@ -194,7 +194,7 @@ def write_license_files(d, license_manifest, pkg_dic, rootfs):
         if not os.path.exists(rootfs_license_manifest):
             oe.path.copyhardlink(license_manifest, rootfs_license_manifest)
 
-        if copy_lic_dirs == "1":
+        if copy_lic_dirs:
             for pkg in sorted(pkg_dic):
                 pkg_rootfs_license_dir = os.path.join(rootfs_license_dir, pkg)
                 bb.utils.mkdirhier(pkg_rootfs_license_dir)
@@ -320,9 +320,9 @@ def get_deployed_dependencies(d):
     # Get all the dependencies for the current task (rootfs).
     taskdata = d.getVar("BB_TASKDEPDATA", False)
     pn = d.getVar("PN")
-    depends = list(set([dep[0] for dep
+    depends = list(set([dep.pn for dep
                     in list(taskdata.values())
-                    if not dep[0].endswith("-native") and not dep[0] == pn]))
+                    if not dep.pn.endswith("-native") and not dep.pn == pn]))
 
     # To verify what was deployed it checks the rootfs dependencies against
     # the SSTATE_MANIFESTS for "deploy" task.

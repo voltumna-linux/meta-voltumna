@@ -15,7 +15,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=de10de48642ab74318e893a61105afbb \
 SECTION = "base"
 
 # Whether to split the suid apps into a seperate binary
-BUSYBOX_SPLIT_SUID ?= "1"
+BUSYBOX_SPLIT_SUID ?= True
 
 CFLAGS:append:toolchain-clang = " -DBB_GLOBAL_CONST=''"
 export EXTRA_CFLAGS = "${CFLAGS}"
@@ -160,7 +160,7 @@ do_compile() {
 	cp .config.orig .config
 	cp include/autoconf.h.orig include/autoconf.h
 
-	if [ "${BUSYBOX_SPLIT_SUID}" = "1" -a x`grep "CONFIG_FEATURE_INDIVIDUAL=y" .config` = x ]; then
+	if [ "${@bb.utils.to_boolean(d.getVar('BUSYBOX_SPLIT_SUID'), False)}" = "True" -a x`grep "CONFIG_FEATURE_INDIVIDUAL=y" .config` = x ]; then
 		# Guard againt interrupted do_compile: clean temporary files.
 		rm -f .config.app.suid .config.app.nosuid .config.disable.apps .config.nonapps
 
@@ -244,7 +244,7 @@ do_install () {
 		# Install ${base_bindir}/busybox, and the ${base_bindir}/sh link so the postinst script
 		# can run. Let update-alternatives handle the rest.
 		install -d ${D}${base_bindir}
-		if [ "${BUSYBOX_SPLIT_SUID}" = "1" ]; then
+		if [ "${@bb.utils.to_boolean(d.getVar('BUSYBOX_SPLIT_SUID'), False)}" = "True" ]; then
 			if [ -e ${B}/busybox.suid ]; then
 				install -m 4755 ${B}/busybox.suid ${D}${base_bindir}
 			fi
