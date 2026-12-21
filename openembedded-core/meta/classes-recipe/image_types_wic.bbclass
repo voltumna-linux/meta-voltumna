@@ -222,7 +222,9 @@ python do_rootfs_wicenv () {
         for var in wicvars.split():
             value = d.getVar(var)
             if value:
-                envf.write('%s="%s"\n' % (var, value.strip()))
+                # getVar() returns a real bool for boolean variables (e.g. INITRAMFS_IMAGE_BUNDLE);
+                # serialize it the same way ${VAR} expansion does
+                envf.write('%s="%s"\n' % (var, str(value).strip()))
     envf.close()
 }
 addtask do_flush_pseudodb after do_rootfs before do_image do_image_qa
