@@ -1,1 +1,3 @@
 BBCLASSEXTEND = "nativesdk"
+
+COMPATIBLE_HOST = ".*"
