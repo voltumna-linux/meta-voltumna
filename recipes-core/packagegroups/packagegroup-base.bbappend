@@ -1,1 +1,0 @@
-RDEPENDS:packagegroup-base-acpi = ""

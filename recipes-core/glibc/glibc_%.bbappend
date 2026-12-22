@@ -1,11 +1,11 @@
-FILESEXTRAPATHS:prepend := "${THISDIR}/glibc:"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 SRC_URI:append = " \
-	file://0001-elf-Silence-GCC-11-12-false-positive-warning.patch \
+        file://0001-Restore-PowerPC-SPE-e500-support.patch \
 	"
 
-PACKAGES:prepend           = "${PN}-getent "
-FILES:${PN}-getent         = "${bindir}/getent"
-SUMMARY:${PN}-getent       = "Print entries from Name Service Switch libraries"
-DESCRIPTION:${PN}-getent   = "Prints entries from Name Service Switch libraries."
-RDEPENDS:${PN}-utils      += "${PN}-getent"
+SYSROOT_PREPROCESS_FUNCS:append:ppce500v2 = " create_ld_compat_symlink"
+create_ld_compat_symlink() {
+    install -d ${SYSROOT_DESTDIR}/lib
+    ln -sfrn ${SYSROOT_DESTDIR}/usr/lib/ld.so.1 ${SYSROOT_DESTDIR}/lib/ld.so.1
+}

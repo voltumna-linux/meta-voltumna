@@ -1,4 +1,0 @@
-#!/bin/sh
-for t in tests/*; do
-  $t && echo PASS: $t || echo FAIL: $t
-done
