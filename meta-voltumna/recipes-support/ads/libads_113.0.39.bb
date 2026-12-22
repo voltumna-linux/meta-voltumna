@@ -6,7 +6,7 @@ SRC_URI = " \
     git://github.com/Beckhoff/ADS.git;protocol=https;branch=master \
     file://add_soname_version.patch \
     "
-SRCREV = "67886519fcec58546be316b3846b1edcb2c829f5"
+SRCREV = "86429369ae9ab01c51ab12c551fb72a7a7caa398"
 
 # Tags are MAJOR.MINOR.PATCH-N (the -N suffix is not part of the recipe
 # version); the old vN and vN.M tags do not match the three component pattern.
