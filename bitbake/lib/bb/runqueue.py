@@ -85,12 +85,15 @@ def build_tid(mc, fn, taskname):
         return "mc:" + mc + ":" + fn + ":" + taskname
     return fn + ":" + taskname
 
-def sort_tids_by_mc(tids, multiconfigs):
+def sort_tids_by_mc(tids, mc_sorted_tid_indexs):
     """
     Return tids grouped by multiconfig, with the groups in sorted mc order
     and the tids sorted within each group.
     """
-    return [tid for _, tid in sorted(((mc_from_tid(tid), tid) for tid in tids))]
+    # We build a pre-ordered list and store the indexes in mc_sorted_tid_indexes
+    # for speed since sorting is slow for multiconfig builds otherwise
+    return sorted(tids, key=mc_sorted_tid_indexs.__getitem__)
+
 
 # Index used to pair up potentially matching multiconfig tasks
 # We match on PN, taskname and hash being equal
@@ -1325,6 +1328,9 @@ class RunQueueData:
 
         bb.parse.siggen.writeout_file_checksum_cache()
 
+        mc_sorted_tids = [tid for _, tid in sorted(((mc_from_tid(tid), tid) for tid in self.runtaskentries))]
+        self.mc_sorted_tid_indexes = {tid: i for i, tid in enumerate(mc_sorted_tids)}
+
         #self.dump_data()
         return len(self.runtaskentries)
 
@@ -1454,6 +1460,15 @@ class RunQueue:
         if not mc in self.fakeworker:
             self.fakeworker[mc] = self._start_worker(mc, True, rqexec)
 
+    def poll_workers(self):
+        # Check whether the workers have exitted and error/exit if so
+        for workers, name in [(self.worker, "Worker"), (self.fakeworker, "Fakeroot")]:
+            for worker in workers.values():
+                worker.process.poll()
+                if worker.process.returncode is not None and not self.teardown:
+                    bb.error("%s process (%s) exited unexpectedly (%s), shutting down..." % (name, worker.process.pid, str(worker.process.returncode)))
+                    self.finish_runqueue(True)
+
     def teardown_workers(self):
         self.teardown = True
         for mc in self.worker:
@@ -1464,6 +1479,7 @@ class RunQueue:
         self.fakeworker = {}
 
     def read_workers(self):
+        self.poll_workers()
         for mc in self.worker:
             self.worker[mc].pipe.read()
         for mc in self.fakeworker:
@@ -2118,7 +2134,7 @@ class RunQueueExecute:
                 logger.debug("Marking task %s as buildable", revdep)
 
         found = None
-        for t in sort_tids_by_mc(self.sq_deferred.copy(), self.sqdata.multiconfigs):
+        for t in sort_tids_by_mc(self.sq_deferred.copy(), self.rqdata.mc_sorted_tid_indexes):
             if t == task:
                 # The deferred task was probably skipped, we can just remove it from the queue
                 del self.sq_deferred[t]
@@ -2517,19 +2533,16 @@ class RunQueueExecute:
     def build_taskdepdata(self, task):
         taskdepdata = {}
         mc = mc_from_tid(task)
-        next = self.rqdata.runtaskentries[task].depends.copy()
+        next = self.filtermcdeps(task, mc, self.rqdata.runtaskentries[task].depends)
         next.add(task)
-        next = self.filtermcdeps(task, mc, next)
+        seen = set()
         while next:
-            additional = []
-            for revdep in next:
-                self.taskdepdata_cache[revdep] = self.taskdepdata_cache[revdep]._replace(
-                    unihash=self.rqdata.runtaskentries[revdep].unihash
-                )
-                taskdepdata[revdep] = self.taskdepdata_cache[revdep]
-                for revdep2 in self.taskdepdata_cache[revdep].deps:
-                    if revdep2 not in taskdepdata:
-                        additional.append(revdep2)
+            additional = set()
+            for tid in next:
+                entry = self.taskdepdata_cache[tid]
+                taskdepdata[tid] = entry
+                seen.add(tid)
+                additional.update(entry.deps - seen)
             next = additional
 
         #bb.note("Task %s: " % task + str(taskdepdata).replace("], ", "],\n"))
@@ -2670,6 +2683,13 @@ class RunQueueExecute:
         if (endtime-starttime > 60):
             hashequiv_logger.verbose("Rehash loop took more than 60s: %s" % (endtime-starttime))
 
+        # Need to keep self.taskdepdata_cache (BB_TASKDEPDATA) in sync
+        for tid in toprocess | changed:
+            entry = self.taskdepdata_cache.get(tid)
+            if entry:
+                entry.taskhash = self.rqdata.runtaskentries[tid].hash
+                entry.unihash = self.rqdata.runtaskentries[tid].unihash
+
         if changed:
             for mc in self.rq.worker:
                 RunQueue.send_pickled_data(self.rq.worker[mc].process, bb.parse.siggen.get_taskhashes(), "newtaskhashes")
@@ -2751,7 +2771,7 @@ class RunQueueExecute:
 
         if update_tasks2:
             self.sqdone = False
-            for tid in sort_tids_by_mc([t[0] for t in update_tasks2], self.sqdata.multiconfigs):
+            for tid in sort_tids_by_mc([t[0] for t in update_tasks2], self.rqdata.mc_sorted_tid_indexes):
                 h = pending_hash_index(tid, self.rqdata)
                 if h in self.sqdata.hashes and tid != self.sqdata.hashes[h]:
                     self.sq_deferred[tid] = self.sqdata.hashes[h]
@@ -3122,7 +3142,7 @@ def build_scenequeue_data(sqdata, rqdata, sqrq):
 
     sqdata.hashes = {}
     sqrq.sq_deferred = {}
-    for tid in sort_tids_by_mc(sqdata.sq_revdeps, sqdata.multiconfigs):
+    for tid in sort_tids_by_mc(sqdata.sq_revdeps, rqdata.mc_sorted_tid_indexes):
         h = pending_hash_index(tid, rqdata)
         if h not in sqdata.hashes:
             sqdata.hashes[h] = tid
@@ -3343,13 +3363,6 @@ class runQueuePipe():
         self.fakerootlogs = fakerootlogs
 
     def read(self):
-        for workers, name in [(self.rq.worker, "Worker"), (self.rq.fakeworker, "Fakeroot")]:
-            for worker in workers.values():
-                worker.process.poll()
-                if worker.process.returncode is not None and not self.rq.teardown:
-                    bb.error("%s process (%s) exited unexpectedly (%s), shutting down..." % (name, worker.process.pid, str(worker.process.returncode)))
-                    self.rq.finish_runqueue(True)
-
         start = len(self.queue)
         try:
             self.queue.extend(self.input.read(512 * 1024) or b"")
