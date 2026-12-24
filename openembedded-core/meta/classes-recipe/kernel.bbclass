@@ -76,11 +76,8 @@ python __anonymous () {
     # kernel recipes (I.e. where KERNEL_PACKAGE_NAME != kernel) so that they
     # may build in parallel with the default kernel without clobbering.
     if kpn != "kernel":
-        workdir = d.getVar("WORKDIR")
-        sourceDir = os.path.join(workdir, 'kernel-source')
-        artifactsDir = os.path.join(workdir, 'kernel-build-artifacts')
-        d.setVar("STAGING_KERNEL_DIR", sourceDir)
-        d.setVar("STAGING_KERNEL_BUILDDIR", artifactsDir)
+        d.setVar("STAGING_KERNEL_DIR", "${WORKDIR}/kernel-source")
+        d.setVar("STAGING_KERNEL_BUILDDIR", "${WORKDIR}/kernel-build-artifacts")
 
     # Merge KERNEL_IMAGETYPE and KERNEL_ALT_IMAGETYPE into KERNEL_IMAGETYPES
     type = d.getVar('KERNEL_IMAGETYPE') or ""
@@ -253,7 +250,7 @@ KERNEL_EXTRA_ARGS ?= ""
 KERNEL_CC:append = " -ffile-prefix-map=${B}=${KERNEL_SRC_PATH}"
 
 EXTRA_OEMAKE += ' ARCH="${@oe.kernel.map_kernel_arch(d)}"'
-EXTRA_OEMAKE += ' CC="${KERNEL_CC}" LD="${KERNEL_LD}" OBJCOPY="${KERNEL_OBJCOPY}" STRIP="${KERNEL_STRIP}"'
+EXTRA_OEMAKE += ' ${KERNEL_TOOLCHAIN_ARGS}'
 EXTRA_OEMAKE += ' HOSTCC="${BUILD_CC}" HOSTCFLAGS="${BUILD_CFLAGS}" HOSTLDFLAGS="${BUILD_LDFLAGS}" HOSTCPP="${BUILD_CPP}"'
 EXTRA_OEMAKE += ' HOSTCXX="${BUILD_CXX}" HOSTCXXFLAGS="${BUILD_CXXFLAGS}"'
 EXTRA_OEMAKE += ' HOSTPKG_CONFIG="pkg-config-native"'
@@ -552,7 +549,8 @@ kernel_source_manifest() {
 		# The .cmd files of objects built with the target compiler, matching:
 		#   savedcmd_kernel/fork.o := x86_64-poky-linux-gcc -fuse-ld=bfd ...
 		#   savedcmd_kernel/fork.o := ccache x86_64-poky-linux-gcc ...
-		target_cc="^savedcmd_[^ ]+ := ([^ ]*ccache )?${HOST_PREFIX}"
+		# Kernels before v6.3 write cmd_ instead of savedcmd_.
+		target_cc="^(saved)?cmd_[^ ]+ := ([^ ]*ccache )?${HOST_PREFIX}"
 		find . -name '.*.cmd' -exec grep -l -E "$target_cc" {} + > $cmds
 
 		# Every path under ${S} they name, matching (dedup before the regex):
