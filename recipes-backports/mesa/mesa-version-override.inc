@@ -1,5 +1,5 @@
-PV = "26.3.2"
-SRC_URI[sha256sum] = "a517285df253e605b5f5cb3ed600c2b2d44540e32ce46aa118d244bec89b103d"
+PV = "26.3.3"
+SRC_URI[sha256sum] = "36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025"
 
 SRC_URI:remove = "file://0001-gallivm-Fix-armhf-build-against-LLVM-22.patch"
 SRC_URI:append = " file://45840.patch"
