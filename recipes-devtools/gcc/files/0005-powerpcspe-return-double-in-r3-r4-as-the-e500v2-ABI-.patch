@@ -1,0 +1,250 @@
+From 489e3f64d3a95029150974dacbdfc9e2cf914c4c Mon Sep 17 00:00:00 2001
+From: Alessio Igor Bogani <alessio.bogani@elettra.eu>
+Date: Thu, 24 Dec 2026 17:45:11 +0100
+Subject: [PATCH] powerpcspe: return double in r3:r4 as the e500v2 ABI requires
+
+With -mfloat-gprs=double the arithmetic on doubles is done on the full
+64-bit GPR, but the e500v2 ABI passes and returns a double in a pair of
+32-bit GPRs, like a long long and like a soft-float double.  GCC <= 8
+did so through spe_build_register_parallel, both for arguments and for
+the return value.
+
+The port fixed the arguments (SImode-element PARALLELs: r3:r4, r5:r6,
+...) but made rs6000_function_value and rs6000_libcall_value return a
+DFmode value as (reg:DF 3), i.e. in the 64-bit r3 alone:
+
+	ret_const:
+		lis 9,.LANCHOR0@ha
+		la 9,.LANCHOR0@l(9)
+		evldd 3,0(9)
+		blr
+
+Code built by this compiler agrees with itself, so C programs work, but
+nothing else understands the convention.  libffi (__NO_FPRS__, soft
+float) reads r3 and r4 after the call: it finds the low word of the
+result in r3 and a stale value in r4.  On a MVME2500 (e500v2):
+
+  python3 -c 'from ctypes import *; f=CDLL("libm.so.6").sqrt;
+              f.restype=c_double; f.argtypes=[c_double]; print(f(2))'
+
+prints 5.3e+185, which is 0x667F3BCD3FF6A09E, sqrt (2) with the two
+words swapped, instead of 1.414 (0x3FF6A09E667F3BCD).
+
+Return DFmode as two SImode halves in r3:r4, the same way arguments are
+passed and TFmode is already returned (rs6000_parallel_return), so that
+emit_group_load/emit_group_store go through memory:
+
+	ret_const:
+		stwu 1,-16(1)
+		lis 3,0x3ff8
+		li 4,0
+		addi 1,1,16
+		blr
+
+This changes the ABI of every function returning a double: everything
+(glibc, libgcc, libffi, the whole userland) has to be rebuilt with the
+fixed compiler, old and new objects must not be mixed.
+
+Not changed: _Complex double and _Complex long double are still
+returned in memory by the port, while GCC 8 returned them in registers.
+
+Tested with powerpc-unknown-linux-gnuspe cc1 cross compilers built
+before and after the change (-mcpu=8548 -mabi=spe -mspe
+-mfloat-gprs=double), GNU as/ld 2.44 and qemu-ppc -cpu e500v2:
+
+- a freestanding program where an assembly stub calls C functions and
+  stores r3/r4 as libffi does, and where C calls assembly functions
+  that follow the ABI: the four checks on double return values fail
+  before the change and all pass after it, at -O0, -O1, -O2, -O3,
+  -O2 -fPIC, with and without -mlong-double-128;
+- the new run test aborts before the change and passes after it, at
+  -O0 and -O2, linked with a minimal _start;
+- compile only, 909 files of gcc.c-torture and gcc.dg/torture that use
+  floating point, at -O0, -O2 and -O3 -fPIC with -mlong-double-128:
+  same result with both compilers (2236 of 2727 compile, the others
+  need libc headers that were not available), no ICE.
+
+The GCC testsuite has not been run and nothing has been tested yet on
+the MVME2500 with rebuilt glibc, libffi and Python.
+
+gcc/ChangeLog:
+
+	* config/powerpcspe/powerpcspe.c (rs6000_function_value):
+	Return DFmode in r3:r4 as two SImode halves for E500 double.
+	(rs6000_libcall_value): Likewise.
+
+gcc/testsuite/ChangeLog:
+
+	* gcc.target/powerpc/spe-double-return-1.c: New test.
+	* gcc.target/powerpc/spe-double-return-2.c: New test.
+
+Backport to GCC 11: the fix applies unchanged (powerpcspe.c here).  On
+this branch cc1 cross compilers were built before and after the change:
+the freestanding program (-O0, -O1, -O2, -O3, -O2 -fPIC, with and
+without -mlong-double-128) and the new run test (-O0, -O2) fail before
+it and pass after it under qemu-ppc -cpu e500v2, and the new compile
+test passes its scans after it.  The compile-only comparison on the
+torture tests has not been repeated here.
+
+(cherry picked from commit 0f441e6587b9ae52efbf0442138677571552e340)
+---
+ gcc/config/powerpcspe/powerpcspe.c            | 33 +++++-----
+ .../gcc.target/powerpc/spe-double-return-1.c  | 18 ++++++
+ .../gcc.target/powerpc/spe-double-return-2.c  | 62 +++++++++++++++++++
+ 3 files changed, 98 insertions(+), 15 deletions(-)
+ create mode 100644 gcc/testsuite/gcc.target/powerpc/spe-double-return-1.c
+ create mode 100644 gcc/testsuite/gcc.target/powerpc/spe-double-return-2.c
+
+diff --git a/gcc/config/powerpcspe/powerpcspe.c b/gcc/config/powerpcspe/powerpcspe.c
+index 1d3492c9d93..319a9b85f13 100644
+--- a/gcc/config/powerpcspe/powerpcspe.c
++++ b/gcc/config/powerpcspe/powerpcspe.c
+@@ -38903,7 +38903,8 @@ rs6000_parallel_return (machine_mode mode,
+ 
+ /* Target hook for TARGET_FUNCTION_VALUE.
+ 
+-   On the SPE, both FPs and vectors are returned in r3.
++   On the SPE, vectors and single floats are returned in r3; with
++   -mfloat-gprs=double a double is returned in r3:r4 (two 32-bit halves).
+ 
+    On RS/6000 an integer value is in r3 and a floating-point value is in
+    fp1, unless -msoft-float.  */
+@@ -38998,13 +38999,14 @@ rs6000_function_value (const_tree valtype,
+ 	   && (mode == DFmode || mode == DCmode
+ 	       || FLOAT128_IBM_P (mode) || mode == TCmode))
+     {
+-      /* DFmode: return in a single 64-bit SPE register.  On SPE the
+-	 64-bit extended GPR holds the full double natively.  Both
+-	 caller and callee use evstdd/evldd for 64-bit access.  */
+-      if (mode == DFmode)
+-	return gen_rtx_REG (mode, GP_ARG_RETURN);
+-
+-      /* TFmode: return as 4 SImode halves (r3,r4,r5,r6).  This matches
++      /* DFmode: return as 2 SImode halves (r3:r4), exactly like a
++	 long long and like a soft-float double.  This is the e500v2
++	 ABI: double arithmetic is done on the full 64-bit GPR, but
++	 values are passed and returned in a pair of 32-bit GPRs.
++	 Returning the value in the 64-bit r3 alone is not compatible
++	 with anything that is not compiled by this compiler (libffi,
++	 objects built by GCC <= 8, debuggers, JITs).
++	 TFmode: return as 4 SImode halves (r3,r4,r5,r6).  This matches
+ 	 the convention for individual DFmode parameters (2 SImode halves
+ 	 each), so __gcc_q* library call returns are consistent with
+ 	 how the functions decompose TFmode into doubles.
+@@ -39051,13 +39053,14 @@ rs6000_libcall_value (machine_mode mode)
+ 	   && (mode == DFmode || mode == DCmode
+ 	       || FLOAT128_IBM_P (mode) || mode == TCmode))
+     {
+-      /* DFmode: return in a single 64-bit SPE register.  On SPE the
+-	 64-bit extended GPR holds the full double natively.  Both
+-	 caller and callee use evstdd/evldd for 64-bit access.  */
+-      if (mode == DFmode)
+-	return gen_rtx_REG (mode, GP_ARG_RETURN);
+-
+-      /* TFmode: return as 4 SImode halves (r3,r4,r5,r6).  This matches
++      /* DFmode: return as 2 SImode halves (r3:r4), exactly like a
++	 long long and like a soft-float double.  This is the e500v2
++	 ABI: double arithmetic is done on the full 64-bit GPR, but
++	 values are passed and returned in a pair of 32-bit GPRs.
++	 Returning the value in the 64-bit r3 alone is not compatible
++	 with anything that is not compiled by this compiler (libffi,
++	 objects built by GCC <= 8, debuggers, JITs).
++	 TFmode: return as 4 SImode halves (r3,r4,r5,r6).  This matches
+ 	 the convention for individual DFmode parameters (2 SImode halves
+ 	 each), so __gcc_q* library call returns are consistent with
+ 	 how the functions decompose TFmode into doubles.
+diff --git a/gcc/testsuite/gcc.target/powerpc/spe-double-return-1.c b/gcc/testsuite/gcc.target/powerpc/spe-double-return-1.c
+new file mode 100644
+index 00000000000..ebbe3cacbea
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/powerpc/spe-double-return-1.c
+@@ -0,0 +1,18 @@
++/* e500v2 ABI: double arithmetic is done on the full 64-bit GPR, but a
++   double is passed and returned in a pair of 32-bit GPRs (r3:r4), like a
++   long long.  The return value used to be left in the 64-bit r3 alone,
++   which nothing but code built by the same compiler understands (libffi
++   reads r3 and r4: ctypes gave sqrt (2) with the two words swapped).  */
++/* { dg-do compile { target powerpc*-*-*spe* } } */
++/* { dg-options "-O2 -mcpu=8548 -mabi=spe -mspe -mfloat-gprs=double" } */
++/* 1.5 is 0x3ff80000:0x00000000: high word in r3, low word in r4, and no
++   64-bit load of the constant into r3.  */
++/* { dg-final { scan-assembler-not {\mevldd 3,} } } */
++/* { dg-final { scan-assembler {\mlis 3,0x3ff8\M} } } */
++/* { dg-final { scan-assembler {\mli 4,0\M} } } */
++
++double
++ret_const (void)
++{
++  return 1.5;
++}
+diff --git a/gcc/testsuite/gcc.target/powerpc/spe-double-return-2.c b/gcc/testsuite/gcc.target/powerpc/spe-double-return-2.c
+new file mode 100644
+index 00000000000..842b3d34102
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/powerpc/spe-double-return-2.c
+@@ -0,0 +1,62 @@
++/* e500v2 ABI: a double is returned in r3:r4 exactly like a long long.
++   Check it at run time by calling double functions through a pointer to
++   a function returning unsigned long long, and the other way round, which
++   is what a foreign function interface (libffi) does.  */
++/* { dg-do run { target powerpc*-*-*spe* } } */
++/* { dg-options "-O2 -mcpu=8548 -mabi=spe -mspe -mfloat-gprs=double" } */
++
++typedef unsigned long long u64;
++
++volatile u64 vsqrt2 = 0x3FF6A09E667F3BCDull;
++volatile double vd = 3.75;	/* 0x400E000000000000 */
++
++__attribute__ ((noipa)) double
++dbl_sqrt2 (double unused)
++{
++  union { u64 u; double d; } x;
++  (void) unused;
++  x.u = vsqrt2;
++  return x.d;
++}
++
++__attribute__ ((noipa)) double
++dbl_add (double a, double b)
++{
++  return a + b;
++}
++
++__attribute__ ((noipa)) u64
++ll_sqrt2 (void)
++{
++  /* Leave something else in r3/r4 first.  */
++  return vsqrt2 ^ 0;
++}
++
++__attribute__ ((noipa)) double
++chain (double a)
++{
++  return dbl_add (a, a) * 0.5 + a;
++}
++
++typedef u64 (*ll_d_fn) (double);
++typedef u64 (*ll_dd_fn) (double, double);
++typedef double (*d_v_fn) (void);
++
++void *volatile p_sqrt2 = (void *) dbl_sqrt2;
++void *volatile p_add = (void *) dbl_add;
++void *volatile p_ll = (void *) ll_sqrt2;
++
++int
++main (void)
++{
++  if (((ll_d_fn) p_sqrt2) (2.0) != 0x3FF6A09E667F3BCDull)
++    __builtin_abort ();
++  if (((ll_dd_fn) p_add) (1.5, 2.25) != 0x400E000000000000ull)
++    __builtin_abort ();
++  if (((d_v_fn) p_ll) () * ((d_v_fn) p_ll) () < 1.99
++      || ((d_v_fn) p_ll) () * ((d_v_fn) p_ll) () > 2.01)
++    __builtin_abort ();
++  if (chain (1.25) != 2.5 || dbl_add (vd, 0.25) != 4.0)
++    __builtin_abort ();
++  return 0;
++}
+-- 
+2.47.3
+

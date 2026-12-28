@@ -1,0 +1,213 @@
+From 5088a117c6eb87baa1ba5d502ba75ccc169f57f3 Mon Sep 17 00:00:00 2001
+From: Alessio Igor Bogani <alessio.bogani@elettra.eu>
+Date: Thu, 24 Dec 2026 11:53:50 +0100
+Subject: [PATCH] lra: re-recognize insn when a pattern-level memory subreg is
+ simplified
+
+remove_pseudos replaces (subreg (reg spilled)) by the stack slot in the
+outer mode (alter_subreg) and only refreshes the operand locations with
+the old insn code.  That is fine when the subreg is an operand, but not
+when it is a part of the insn pattern, as in powerpcspe *frob_df_di:
+
+  (set (reg:DF) (subreg:DF (match_operand:DI 1 "input_operand" "r,m") 0))
+
+After the simplification the insn is (set (reg:DF) (mem:DF slot)), i.e.
+*movdf_e500_double, while INSN_CODE still says *frob_df_di, whose
+operand 1 is now the address of the MEM.
+
+The only place that fixes the code up is process_insn_for_elimination,
+and lra_eliminate calls it only for insns whose elimination offset has
+changed.  When the frame grows downward (e.g. -fstack-protector-strong)
+allocating the spill slots changes the sfp->sp offset, the insn is
+re-recognized and everything works by accident.  When the frame grows
+upward the offset does not change:
+
+  Can eliminate 113 to 1 (offset=0, prev_offset=0)
+
+the stale code is kept, LRA reloads the slot address as if it were the
+DImode operand and alternative 0 is output:
+
+  Memory subreg was simplified in insn #31
+     Considering alt=1 of insn 31:   (0) r  (1) m
+        Bad operand -- refuse
+  Choosing alt 0 in insn 31:  (0) =r  (1) r {*frob_df_di}
+   31: r168:DF=[r238:SI]
+  Inserting insn reload before:
+  129: r238:SI=sfp:SI+0x188
+
+	addi 7,1,392
+	evmergelo 31,7,8
+
+so the double is built from the slot address and a stale register.
+This is what breaks erf() in glibc 2.43 (asdouble (u) in CORE-MATH
+s_erf.c, built without stack protector): erf (0.5) returns about -3.99
+on a MVME2500.
+
+When the simplified subreg is not (inside of) an operand, recognize the
+new insn right away and switch to its code.  With the fix:
+
+  Memory subreg was simplified in insn #31
+  Choosing alt 1 in insn 31:  (0) r  (1) m {*movdf_e500_double}
+
+	addi 7,1,392
+	evldd 31,0(7)
+
+If the simplified insn is not recognized, put the memory subreg back so
+that the original insn handles the memory operand itself.  This
+fallback was not exercised by the reproducer.
+
+Tested with a powerpc-ec-linux-gnuspe cross compiler (-mcpu=8548
+-mabi=spe -mspe -mfloat-gprs=double) on a standalone reproducer of the
+erf code: the bad sequence was emitted at -O2/-O3 before the change and
+is gone in all 20 option sets tried after it, and the reproducer gives
+the expected results on a MVME2500 (e500v2).  The GCC testsuite,
+including the new test, has not been run, and glibc has not been
+rebuilt yet.
+
+gcc/ChangeLog:
+
+	* lra-spills.c (subreg_loc_in_operand_p): New function.
+	(remove_pseudos): Re-recognize the insn when the simplified
+	memory subreg belongs to the insn pattern; keep the subreg if
+	the simplified insn is not recognized.
+
+gcc/testsuite/ChangeLog:
+
+	* gcc.target/powerpc/spe-asdouble-bigframe.c: New test.
+
+Backport to GCC 11: the fix applies unchanged (lra-spills.c here); it
+has not been built or tested on this branch.
+
+(cherry picked from commit d390e531b1c858a353382065b0e2b96313fd2b96)
+---
+ gcc/lra-spills.c                              | 48 +++++++++++++++++++
+ .../powerpc/spe-asdouble-bigframe.c           | 48 +++++++++++++++++++
+ 2 files changed, 96 insertions(+)
+ create mode 100644 gcc/testsuite/gcc.target/powerpc/spe-asdouble-bigframe.c
+
+diff --git a/gcc/lra-spills.c b/gcc/lra-spills.c
+index 01bd82574e7..ca3a3800f5e 100644
+--- a/gcc/lra-spills.c
++++ b/gcc/lra-spills.c
+@@ -405,6 +405,21 @@ assign_stack_slot_num_and_sort_pseudos (int *pseudo_regnos, int n)
+   qsort (pseudo_regnos, n, sizeof (int), pseudo_reg_slot_compare);
+ }
+ 
++/* Return true if LOC is the location of an operand of INSN or is inside
++   of an operand.  Return false if LOC belongs only to the insn pattern,
++   e.g. the subreg in (set (reg) (subreg (match_operand) 0)).  */
++static bool
++subreg_loc_in_operand_p (rtx *loc, rtx_insn *insn)
++{
++  lra_insn_recog_data_t id = lra_get_insn_recog_data (insn);
++
++  for (int i = id->insn_static_data->n_operands - 1; i >= 0; i--)
++    if (id->operand_loc[i] == loc
++	|| loc_mentioned_in_p (loc, *id->operand_loc[i]))
++      return true;
++  return false;
++}
++
+ /* Recursively process LOC in INSN and change spilled pseudos to the
+    corresponding memory or spilled hard reg.  Ignore spilled pseudos
+    created from the scratches.  Return true if the pseudo nrefs equal
+@@ -428,9 +443,42 @@ remove_pseudos (rtx *loc, rtx_insn *insn)
+       res = remove_pseudos (&SUBREG_REG (*loc), insn);
+       if (GET_CODE (SUBREG_REG (*loc)) == MEM)
+ 	{
++	  rtx subreg = *loc;
++
+ 	  alter_subreg (loc, false);
+ 	  if (GET_CODE (*loc) == MEM)
+ 	    {
++	      /* The subreg can be a part of the insn pattern itself instead
++		 of (a part of) an operand, e.g. powerpcspe *frob_df_di:
++		   (set (reg:DF) (subreg:DF (match_operand:DI) 0)).
++		 Then the simplification makes it a different insn and the
++		 old insn code would take the address of the new memory as
++		 the operand.  Switch to the new insn code if the simplified
++		 insn is recognized.  Otherwise (e.g. the slot displacement is
++		 not valid for the outer mode) keep the memory subreg and let
++		 the original insn deal with the memory operand.  */
++	      if (INSN_CODE (insn) >= 0 && ! subreg_loc_in_operand_p (loc, insn))
++		{
++		  int icode = recog (PATTERN (insn), insn, 0);
++
++		  if (icode < 0)
++		    {
++		      *loc = subreg;
++		      lra_set_used_insn_alternative (insn, LRA_UNKNOWN_ALT);
++		      if (lra_dump_file != NULL)
++			fprintf (lra_dump_file,
++				 "Memory subreg was kept in insn #%u\n",
++				 INSN_UID (insn));
++		      return res;
++		    }
++		  if (icode != INSN_CODE (insn))
++		    {
++		      /* As in process_insn_for_elimination: the new insn
++			 can have different operand types.  */
++		      check_and_force_assignment_correctness_p = true;
++		      INSN_CODE (insn) = icode;
++		    }
++		}
+ 	      lra_update_insn_recog_data (insn);
+ 	      if (lra_dump_file != NULL)
+ 		fprintf (lra_dump_file,
+diff --git a/gcc/testsuite/gcc.target/powerpc/spe-asdouble-bigframe.c b/gcc/testsuite/gcc.target/powerpc/spe-asdouble-bigframe.c
+new file mode 100644
+index 00000000000..78a9e989d79
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/powerpc/spe-asdouble-bigframe.c
+@@ -0,0 +1,48 @@
++/* LRA replaced (subreg:DF (reg:DI spilled) 0) in *frob_df_di by the stack
++   slot in DFmode without changing the insn code.  When the slot
++   displacement was out of the SPE range (0..248) the insn was not
++   re-recognized, the slot address was reloaded as if it were the DImode
++   operand and "evmergelo" built the double from the address.  */
++/* { dg-do compile { target powerpc*-*-*spe* } } */
++/* { dg-options "-O2 -mcpu=8548 -mabi=spe -mspe -mfloat-gprs=double -fno-stack-protector" } */
++/* { dg-final { scan-assembler-not {\mevmergelo\M} } } */
++
++typedef unsigned long long u64;
++#define SIGN 0x8000000000000000ull
++
++extern double my_fma (double, double, double);
++extern double fast (double *, double *, double);
++extern void sink (void *);
++
++static inline u64
++asuint64 (double f)
++{
++  union { double f; u64 i; } u = { f };
++  return u.i;
++}
++
++static inline double
++asdouble (u64 i)
++{
++  union { u64 i; double f; } u = { i };
++  return u.f;
++}
++
++double
++erf_pad (double x)
++{
++  char pad[300];
++  double z = __builtin_fabs (x);
++  sink (pad);
++  double h, l;
++  double err = fast (&h, &l, z);
++  u64 u = asuint64 (h), v = asuint64 (l), t = asuint64 (x);
++  u ^= t & SIGN;
++  v ^= t & SIGN;
++  double uf = asdouble (u), vf = asdouble (v);
++  double left = uf + my_fma (err, -uf, vf);
++  double right = uf + my_fma (err, uf, vf);
++  if (__builtin_expect (left == right, 1))
++    return left;
++  return left + right;
++}
+-- 
+2.47.3
+
