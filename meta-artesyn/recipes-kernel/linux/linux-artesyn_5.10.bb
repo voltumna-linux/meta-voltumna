@@ -5,11 +5,11 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 LINUX_VERSION ?= "5.10"
 LINUX_VERSION_EXTENSION ?= "-artesyn"
 
-SRCREV ?= "d3bfe248c28a5af04381c3c41d587c93f2371139"
+SRCREV ?= "6230ec913e1bb74eabede4f16a48338a2de0f74d"
 KBRANCH ?= "artesyn-${LINUX_VERSION}"
 SRC_URI = "git://github.com/voltumna-linux/linux-artesyn.git;protocol=https;branch=${KBRANCH}"
 
-PV = "${LINUX_VERSION}.252+git${SRCPV}"
+PV = "${LINUX_VERSION}.276+git${SRCPV}"
 
 COMPATIBLE_MACHINE = "(mvme2500|mvme5100|mvme6100|mvme7100)"
 
