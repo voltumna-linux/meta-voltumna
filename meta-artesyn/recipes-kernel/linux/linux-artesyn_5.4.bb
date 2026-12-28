@@ -5,7 +5,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=bbea815ee2795b2f4230826c0c6b8814"
 LINUX_VERSION ?= "5.4"
 LINUX_VERSION_EXTENSION ?= "-artesyn"
 
-SRCREV ?= "d902df0d35d31c8faa8f93a15814d8d2a5306a93"
+SRCREV ?= "3d40a53c87adf2f47117e366e95c316a904d5041"
 KBRANCH ?= "artesyn-${LINUX_VERSION}"
 SRC_URI = "git://github.com/voltumna-linux/linux-artesyn.git;protocol=https;branch=${KBRANCH}"
 
