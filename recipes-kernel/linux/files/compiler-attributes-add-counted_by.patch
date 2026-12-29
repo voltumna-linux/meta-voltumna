@@ -1,0 +1,60 @@
+diff --git a/include/linux/compiler_attributes.h b/include/linux/compiler_attributes.h
+index 9b75be7..fe7a4bd 100644
+--- a/include/linux/compiler_attributes.h
++++ b/include/linux/compiler_attributes.h
+@@ -22,20 +22,21 @@
+ 
+ /*
+  * __has_attribute is supported on gcc >= 5, clang >= 2.9 and icc >= 17.
+  * In the meantime, to support gcc < 5, we implement __has_attribute
+  * by hand.
+  */
+ #ifndef __has_attribute
+ # define __has_attribute(x) __GCC4_has_attribute_##x
+ # define __GCC4_has_attribute___assume_aligned__      (__GNUC_MINOR__ >= 9)
+ # define __GCC4_has_attribute___copy__                0
++# define __GCC4_has_attribute___counted_by__          0
+ # define __GCC4_has_attribute___designated_init__     0
+ # define __GCC4_has_attribute___error__               1
+ # define __GCC4_has_attribute___externally_visible__  1
+ # define __GCC4_has_attribute___no_caller_saved_registers__ 0
+ # define __GCC4_has_attribute___noclone__             1
+ # define __GCC4_has_attribute___nonstring__           0
+ # define __GCC4_has_attribute___no_sanitize_address__ (__GNUC_MINOR__ >= 8)
+ # define __GCC4_has_attribute___no_sanitize_undefined__ (__GNUC_MINOR__ >= 9)
+ # define __GCC4_has_attribute___uninitialized__       0
+ # define __GCC4_has_attribute___fallthrough__         0
+@@ -113,20 +114,33 @@
+  * Optional: not supported by icc
+  *
+  *   gcc: https://gcc.gnu.org/onlinedocs/gcc/Common-Function-Attributes.html#index-copy-function-attribute
+  */
+ #if __has_attribute(__copy__)
+ # define __copy(symbol)                 __attribute__((__copy__(symbol)))
+ #else
+ # define __copy(symbol)
+ #endif
+ 
++/*
++ * Optional: only supported since gcc >= 14
++ * Optional: only supported since clang >= 18
++ *
++ *   gcc: https://gcc.gnu.org/bugzilla/show_bug.cgi?id=108896
++ * clang: https://reviews.llvm.org/D148381
++ */
++#if __has_attribute(__counted_by__)
++# define __counted_by(member)		__attribute__((__counted_by__(member)))
++#else
++# define __counted_by(member)
++#endif
++
+ /*
+  * Don't. Just don't. See commit 771c035372a0 ("deprecate the '__deprecated'
+  * attribute warnings entirely and for good") for more information.
+  *
+  *   gcc: https://gcc.gnu.org/onlinedocs/gcc/Common-Function-Attributes.html#index-deprecated-function-attribute
+  *   gcc: https://gcc.gnu.org/onlinedocs/gcc/Common-Type-Attributes.html#index-deprecated-type-attribute
+  *   gcc: https://gcc.gnu.org/onlinedocs/gcc/Common-Variable-Attributes.html#index-deprecated-variable-attribute
+  *   gcc: https://gcc.gnu.org/onlinedocs/gcc/Enumerator-Attributes.html#index-deprecated-enumerator-attribute
+  * clang: https://clang.llvm.org/docs/AttributeReference.html#deprecated
+  */

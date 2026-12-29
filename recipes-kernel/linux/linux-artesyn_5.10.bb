@@ -23,6 +23,7 @@ DEPENDS:append:mvme2500 = "u-boot-mkimage-native"
 SRC_URI:append = " \
 	file://defconfig \
 	file://enable_compat_time.cfg \
+	file://compiler-attributes-add-counted_by.patch \
 	"
 
 SRC_URI:append:mvme5100 = " \
