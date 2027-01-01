@@ -19,6 +19,11 @@ DEPENDS += "\
     net-snmp \
     "
 
+# net-snmp is MACHINE_ARCH (its output embeds MACHINE/PRIMARY_NETIF/DISTRO_VERSION),
+# so this recipe's hashes vary with the machine too: keep its stamps and packages
+# per-machine instead of the shared ${TUNE_PKGARCH} arch. nativesdk stays arch-neutral.
+PACKAGE_ARCH:class-target = "${MACHINE_ARCH}"
+
 RDEPENDS:${PN} += "\
     net-snmp-lib-netsnmp \
     "
